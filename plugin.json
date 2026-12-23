@@ -2,11 +2,17 @@
   "name": "music-producer-agent",
   "displayName": "Music Producer Agent",
   "version": "0.2.0",
-  "description": "macOS + Logic Pro music-production agent toolkit: headless multi-track project scaffolding, SMF Type 1 MIDI pattern compilation, Audio Unit discovery & .aupreset export, and TCC-gated AX/CGEvent track organization.",
+  "description": "macOS + Logic Pro music-production agent toolkit: headless multi-track project scaffolding, SMF Type 1 MIDI pattern compilation, Audio Unit discovery & .aupreset export, TCC-gated AX/CGEvent track organization, OBS Studio vertical 9:16 WebSocket v5 automation, and Reels ffmpeg analysis/sync/loudness/collage production.",
   "repository": "https://github.com/alemedeiros/music-producer-agent",
+  "skills": [
+    "skills/logic-pro-agent/SKILL.md",
+    "skills/obs-studio-agent/SKILL.md",
+    "skills/reels-video-agent/SKILL.md"
+  ],
   "suggestedPrompts": [
     "Create a new multi-track Logic Pro project in ~/tmp/ with MIDI patterns, stock Apple Audio Units (AUSampler/DLSMusicDevice), colors, and a Summing Track Stack.",
     "List installed Audio Units, resolve a VST3 name to an Apple AU equivalent, and export a validated .aupreset file.",
-    "Compile a declarative drum_grid and chord progression into an SMF Type 1 MIDI file and inspect its tracks."
+    "Generate a vertical 9:16 OBS basic.ini profile and multi-scene JSON with CoreAudio channel keys, then switch scenes and start/stop recording over obs-websocket v5.",
+    "Analyze a recorded take with ffprobe/ebur128, sync studio master audio to phone video, normalize to -14 LUFS / -1.0 dBTP, and build a 2-up/3-up/2x2 vertical Reel collage."
   ]
 }

@@ -11,8 +11,30 @@ from typing import Any, Sequence
 from .driver import apply_plan, compile_plan_summary, doctor, scaffold_project
 from .midi import compile_plan_to_smf, inspect_smf, write_smf
 from .models import PlanValidationError, VALID_AU_TYPES, load_project_plan
+from .obs import (
+    OBSWebSocketClient,
+    build_coreaudio_input_settings,
+    build_scrcpy_camera_cmd,
+    check_scrcpy_available,
+    generate_scene_collection,
+    generate_vertical_basic_ini,
+    sanitize_device_name,
+    write_with_backup,
+)
 from .plugins import export_aupreset, list_audio_units, resolve_plugin
 from .project import inspect_logicx
+from .reels import (
+    COLLAGE_INPUT_COUNTS,
+    DEFAULT_FPS,
+    DEFAULT_SILENCE_FLOOR_DB,
+    DEFAULT_TARGET_LUFS,
+    DEFAULT_TRUE_PEAK_DBTP,
+    analyze_take,
+    render_collage,
+    render_crop,
+    swap_and_normalize,
+    sync_audio_video,
+)
 
 
 def _emit(payload: Any, *, as_json: bool) -> None:
@@ -168,6 +190,211 @@ def _cmd_apply(args: argparse.Namespace) -> int:
     return int(res.get("exit_code", 0 if res.get("ok") else 1))
 
 
+def _obs_client(args: argparse.Namespace) -> OBSWebSocketClient:
+    return OBSWebSocketClient(
+        host=args.host,
+        port=args.port,
+        password=args.password,
+        timeout=args.timeout,
+    )
+
+
+def _cmd_obs_scenes_list(args: argparse.Namespace) -> int:
+    with _obs_client(args) as client:
+        data = client.get_scene_list()
+    _emit({"ok": True, **data}, as_json=True)
+    return 0
+
+
+def _cmd_obs_scenes_switch(args: argparse.Namespace) -> int:
+    with _obs_client(args) as client:
+        data = client.set_current_program_scene(args.name)
+    _emit({"ok": True, "scene": args.name, **data}, as_json=True)
+    return 0
+
+
+def _cmd_obs_input_mute_get(args: argparse.Namespace) -> int:
+    with _obs_client(args) as client:
+        muted = client.get_input_mute(args.name)
+    _emit({"ok": True, "input_name": args.name, "input_muted": muted}, as_json=True)
+    return 0
+
+
+def _cmd_obs_input_mute_set(args: argparse.Namespace) -> int:
+    muted = args.muted == "true"
+    with _obs_client(args) as client:
+        data = client.set_input_mute(args.name, muted)
+    _emit({"ok": True, "input_name": args.name, "input_muted": muted, **data}, as_json=True)
+    return 0
+
+
+def _cmd_obs_input_monitor_get(args: argparse.Namespace) -> int:
+    with _obs_client(args) as client:
+        monitor_type = client.get_input_audio_monitor_type(args.name)
+    _emit({"ok": True, "input_name": args.name, "monitor_type": monitor_type}, as_json=True)
+    return 0
+
+
+def _cmd_obs_transform(args: argparse.Namespace) -> int:
+    transform = json.loads(args.transform_json)
+    if not isinstance(transform, dict):
+        raise ValueError("--transform-json must decode to a JSON object")
+    with _obs_client(args) as client:
+        data = client.set_scene_item_transform(args.scene, args.item_id, transform)
+    _emit({"ok": True, "scene": args.scene, "item_id": args.item_id, **data}, as_json=True)
+    return 0
+
+
+def _cmd_obs_record(args: argparse.Namespace) -> int:
+    with _obs_client(args) as client:
+        data = client.start_record() if args.action == "start" else client.stop_record()
+    _emit({"ok": True, "action": args.action, **data}, as_json=True)
+    return 0
+
+
+def _cmd_obs_map_channels(args: argparse.Namespace) -> int:
+    channels = [int(part.strip()) for part in args.channels.split(",") if part.strip()]
+    settings = build_coreaudio_input_settings(
+        args.device,
+        channels,
+        device_id=args.device_id,
+        enable_downmix=False,
+    )
+    payload = {
+        "ok": True,
+        "device": args.device,
+        "sanitized_device": sanitize_device_name(args.device),
+        "settings": settings,
+    }
+    _emit(payload, as_json=True)
+    return 0
+
+
+def _cmd_obs_generate_profile(args: argparse.Namespace) -> int:
+    ini_text = generate_vertical_basic_ini(
+        width=args.width,
+        height=args.height,
+        fps=args.fps,
+        sample_rate=args.sample_rate,
+        encoder=args.encoder,
+        rec_format=args.rec_format,
+        rec_path=args.rec_path,
+    )
+    res = write_with_backup(args.out, ini_text)
+    _emit(res, as_json=True)
+    return 0
+
+
+def _cmd_obs_generate_scenes(args: argparse.Namespace) -> int:
+    channels = (
+        [int(part.strip()) for part in args.audio_channels.split(",") if part.strip()]
+        if args.audio_channels
+        else None
+    )
+    doc = generate_scene_collection(
+        args.name,
+        width=args.width,
+        height=args.height,
+        camera_source=args.camera_source,
+        audio_source=args.audio_source,
+        audio_device_id=args.audio_device_id,
+        audio_channels=channels,
+    )
+    res = write_with_backup(args.out, json.dumps(doc, indent=2) + "\n")
+    _emit({**res, "scene_count": len(doc["scene_order"])}, as_json=True)
+    return 0
+
+
+def _cmd_obs_scrcpy_cmd(args: argparse.Namespace) -> int:
+    cmd = build_scrcpy_camera_cmd(
+        serial=args.serial,
+        camera_facing=args.facing,
+        camera_size=args.size,
+        camera_fps=args.fps,
+        capture_orientation=args.orientation,
+        no_audio=not args.with_audio,
+        window_title=args.title,
+    )
+    resolved = check_scrcpy_available()
+    _emit({"ok": True, "scrcpy_installed": bool(resolved), "scrcpy_path": resolved, "cmd": cmd}, as_json=True)
+    return 0
+
+
+def _cmd_reels_analyze(args: argparse.Namespace) -> int:
+    res = analyze_take(args.media, silence_floor_db=args.silence_floor_db)
+    _emit(res, as_json=True)
+    return 0
+
+
+def _cmd_reels_sync(args: argparse.Namespace) -> int:
+    res = sync_audio_video(
+        args.video,
+        args.audio,
+        args.out,
+        offset_ms=args.offset_ms,
+        target_lufs=args.target_lufs,
+        true_peak_dbtp=args.true_peak,
+        fps=args.fps,
+        trim_pre_roll_sec=args.trim_pre_roll_sec,
+        dry_run=args.dry_run,
+    )
+    _emit(res, as_json=True)
+    return 0
+
+
+def _cmd_reels_normalize(args: argparse.Namespace) -> int:
+    res = swap_and_normalize(
+        args.input,
+        args.out,
+        audio_path=args.audio,
+        offset_ms=args.offset_ms,
+        target_lufs=args.target_lufs,
+        true_peak_dbtp=args.true_peak,
+        fps=args.fps,
+        trim_pre_roll_sec=args.trim_pre_roll_sec,
+        dry_run=args.dry_run,
+    )
+    _emit(res, as_json=True)
+    return 0
+
+
+def _cmd_reels_crop(args: argparse.Namespace) -> int:
+    res = render_crop(
+        args.input,
+        args.out,
+        width=args.width,
+        height=args.height,
+        fps=args.fps,
+        anchor=args.anchor,
+        dry_run=args.dry_run,
+    )
+    _emit(res, as_json=True)
+    return 0
+
+
+def _cmd_reels_collage(args: argparse.Namespace) -> int:
+    res = render_collage(
+        args.inputs,
+        args.out,
+        layout=args.layout,
+        width=args.width,
+        height=args.height,
+        fps=args.fps,
+        audio_index=args.audio_index,
+        dry_run=args.dry_run,
+    )
+    _emit(res, as_json=True)
+    return 0
+
+
+def _add_obs_ws_args(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=4455)
+    parser.add_argument("--password", help="Defaults to OBS_WEBSOCKET_PASSWORD env var")
+    parser.add_argument("--timeout", type=float, default=5.0)
+    parser.add_argument("--json", action="store_true")
+
+
 def build_parser() -> argparse.ArgumentParser:
     prog_name = Path(sys.argv[0]).name if sys.argv and sys.argv[0] else "music-producer-agent"
     parser = argparse.ArgumentParser(
@@ -248,6 +475,147 @@ def build_parser() -> argparse.ArgumentParser:
     mode_grp.add_argument("--execute", action="store_true")
     p_app.add_argument("--json", action="store_true")
     p_app.set_defaults(func=_cmd_apply)
+
+    p_obs = sub.add_parser("obs", help="OBS Studio WebSocket v5, CoreAudio mapping, profile & scrcpy helpers")
+    obs_sub = p_obs.add_subparsers(dest="obs_command", required=True)
+
+    p_obs_sc = obs_sub.add_parser("scenes", help="List or switch OBS program scenes")
+    obs_sc_sub = p_obs_sc.add_subparsers(dest="obs_scenes_command", required=True)
+    p_obs_sc_l = obs_sc_sub.add_parser("list", help="Call GetSceneList")
+    _add_obs_ws_args(p_obs_sc_l)
+    p_obs_sc_l.set_defaults(func=_cmd_obs_scenes_list)
+    p_obs_sc_s = obs_sc_sub.add_parser("switch", help="Call SetCurrentProgramScene")
+    p_obs_sc_s.add_argument("--name", required=True)
+    _add_obs_ws_args(p_obs_sc_s)
+    p_obs_sc_s.set_defaults(func=_cmd_obs_scenes_switch)
+
+    p_obs_in = obs_sub.add_parser("input", help="Inspect/toggle OBS input mute and monitor type")
+    obs_in_sub = p_obs_in.add_subparsers(dest="obs_input_command", required=True)
+    p_obs_mg = obs_in_sub.add_parser("mute-get", help="Call GetInputMute")
+    p_obs_mg.add_argument("--name", required=True)
+    _add_obs_ws_args(p_obs_mg)
+    p_obs_mg.set_defaults(func=_cmd_obs_input_mute_get)
+    p_obs_ms = obs_in_sub.add_parser("mute-set", help="Call SetInputMute")
+    p_obs_ms.add_argument("--name", required=True)
+    p_obs_ms.add_argument("--muted", choices=("true", "false"), required=True)
+    _add_obs_ws_args(p_obs_ms)
+    p_obs_ms.set_defaults(func=_cmd_obs_input_mute_set)
+    p_obs_mon = obs_in_sub.add_parser("monitor-get", help="Call GetInputAudioMonitorType")
+    p_obs_mon.add_argument("--name", required=True)
+    _add_obs_ws_args(p_obs_mon)
+    p_obs_mon.set_defaults(func=_cmd_obs_input_monitor_get)
+
+    p_obs_tr = obs_sub.add_parser("transform", help="Call SetSceneItemTransform")
+    p_obs_tr.add_argument("--scene", required=True)
+    p_obs_tr.add_argument("--item-id", type=int, required=True)
+    p_obs_tr.add_argument("--transform-json", required=True)
+    _add_obs_ws_args(p_obs_tr)
+    p_obs_tr.set_defaults(func=_cmd_obs_transform)
+
+    p_obs_rec = obs_sub.add_parser("record", help="Call StartRecord or StopRecord")
+    p_obs_rec.add_argument("action", choices=("start", "stop"))
+    _add_obs_ws_args(p_obs_rec)
+    p_obs_rec.set_defaults(func=_cmd_obs_record)
+
+    p_obs_map = obs_sub.add_parser("map-channels", help="Build exact macOS CoreAudio channel keys")
+    p_obs_map.add_argument("--device", required=True)
+    p_obs_map.add_argument("--channels", required=True, help="Comma-separated 1-based channels, e.g. 1,2")
+    p_obs_map.add_argument("--device-id")
+    p_obs_map.add_argument("--json", action="store_true")
+    p_obs_map.set_defaults(func=_cmd_obs_map_channels)
+
+    p_obs_prof = obs_sub.add_parser("generate-profile", help="Write vertical 9:16 basic.ini with backup")
+    p_obs_prof.add_argument("--out", required=True)
+    p_obs_prof.add_argument("--width", type=int, default=1080)
+    p_obs_prof.add_argument("--height", type=int, default=1920)
+    p_obs_prof.add_argument("--fps", type=int, default=30)
+    p_obs_prof.add_argument("--sample-rate", type=int, default=48000)
+    p_obs_prof.add_argument("--encoder", default="vt_h264_hw")
+    p_obs_prof.add_argument("--rec-format", default="hybrid_mov")
+    p_obs_prof.add_argument("--rec-path")
+    p_obs_prof.add_argument("--json", action="store_true")
+    p_obs_prof.set_defaults(func=_cmd_obs_generate_profile)
+
+    p_obs_sgen = obs_sub.add_parser("generate-scenes", help="Write multi-scene JSON collection with backup")
+    p_obs_sgen.add_argument("--name", required=True)
+    p_obs_sgen.add_argument("--out", required=True)
+    p_obs_sgen.add_argument("--width", type=int, default=1080)
+    p_obs_sgen.add_argument("--height", type=int, default=1920)
+    p_obs_sgen.add_argument("--camera-source", default="Camera")
+    p_obs_sgen.add_argument("--audio-source", default="Audio Interface")
+    p_obs_sgen.add_argument("--audio-device-id")
+    p_obs_sgen.add_argument("--audio-channels", default="1,2")
+    p_obs_sgen.add_argument("--json", action="store_true")
+    p_obs_sgen.set_defaults(func=_cmd_obs_generate_scenes)
+
+    p_obs_scr = obs_sub.add_parser("scrcpy-cmd", help="Build scrcpy vertical Android USB camera command")
+    p_obs_scr.add_argument("--serial")
+    p_obs_scr.add_argument("--facing", choices=("back", "front", "external"), default="back")
+    p_obs_scr.add_argument("--size", default="1920x1080")
+    p_obs_scr.add_argument("--fps", type=int, default=30)
+    p_obs_scr.add_argument("--orientation", type=int, choices=(0, 90, 180, 270), default=90)
+    p_obs_scr.add_argument("--with-audio", action="store_true")
+    p_obs_scr.add_argument("--title", default="Android Camera")
+    p_obs_scr.add_argument("--json", action="store_true")
+    p_obs_scr.set_defaults(func=_cmd_obs_scrcpy_cmd)
+
+    p_reels = sub.add_parser("reels", help="Vertical 9:16 Reels analysis, sync, loudnorm, crop & collage")
+    reels_sub = p_reels.add_subparsers(dest="reels_command", required=True)
+
+    p_r_an = reels_sub.add_parser("analyze", help="Analyze take with ffprobe + volumedetect/astats/ebur128")
+    p_r_an.add_argument("media")
+    p_r_an.add_argument("--silence-floor-db", type=float, default=DEFAULT_SILENCE_FLOOR_DB)
+    p_r_an.add_argument("--json", action="store_true")
+    p_r_an.set_defaults(func=_cmd_reels_analyze)
+
+    p_r_sy = reels_sub.add_parser("sync", help="Sync audio to video (optional numpy FFT) and normalize")
+    p_r_sy.add_argument("--video", required=True)
+    p_r_sy.add_argument("--audio", required=True)
+    p_r_sy.add_argument("--out")
+    p_r_sy.add_argument("--offset-ms", type=float)
+    p_r_sy.add_argument("--target-lufs", type=float, default=DEFAULT_TARGET_LUFS)
+    p_r_sy.add_argument("--true-peak", type=float, default=DEFAULT_TRUE_PEAK_DBTP)
+    p_r_sy.add_argument("--fps", type=int, default=DEFAULT_FPS)
+    p_r_sy.add_argument("--trim-pre-roll-sec", type=float, default=0.0)
+    p_r_sy.add_argument("--dry-run", action="store_true")
+    p_r_sy.add_argument("--json", action="store_true")
+    p_r_sy.set_defaults(func=_cmd_reels_sync)
+
+    p_r_nm = reels_sub.add_parser("normalize", help="Two-pass EBU R128 loudness normalizer + optional swap")
+    p_r_nm.add_argument("--input", required=True)
+    p_r_nm.add_argument("--out", required=True)
+    p_r_nm.add_argument("--audio")
+    p_r_nm.add_argument("--offset-ms", type=float, default=0.0)
+    p_r_nm.add_argument("--target-lufs", type=float, default=DEFAULT_TARGET_LUFS)
+    p_r_nm.add_argument("--true-peak", type=float, default=DEFAULT_TRUE_PEAK_DBTP)
+    p_r_nm.add_argument("--fps", type=int, default=DEFAULT_FPS)
+    p_r_nm.add_argument("--trim-pre-roll-sec", type=float, default=0.0)
+    p_r_nm.add_argument("--dry-run", action="store_true")
+    p_r_nm.add_argument("--json", action="store_true")
+    p_r_nm.set_defaults(func=_cmd_reels_normalize)
+
+    p_r_cr = reels_sub.add_parser("crop", help="Crop/scale clip to vertical 9:16 CFR")
+    p_r_cr.add_argument("--input", required=True)
+    p_r_cr.add_argument("--out", required=True)
+    p_r_cr.add_argument("--width", type=int, default=1080)
+    p_r_cr.add_argument("--height", type=int, default=1920)
+    p_r_cr.add_argument("--fps", type=int, default=DEFAULT_FPS)
+    p_r_cr.add_argument("--anchor", choices=("center", "top", "bottom", "left", "right"), default="center")
+    p_r_cr.add_argument("--dry-run", action="store_true")
+    p_r_cr.add_argument("--json", action="store_true")
+    p_r_cr.set_defaults(func=_cmd_reels_crop)
+
+    p_r_co = reels_sub.add_parser("collage", help="Render vertical 9:16 collage (2-up, 3-up, 2x2)")
+    p_r_co.add_argument("--layout", choices=tuple(COLLAGE_INPUT_COUNTS), default="2-up")
+    p_r_co.add_argument("--inputs", nargs="+", required=True)
+    p_r_co.add_argument("--out", required=True)
+    p_r_co.add_argument("--width", type=int, default=1080)
+    p_r_co.add_argument("--height", type=int, default=1920)
+    p_r_co.add_argument("--fps", type=int, default=DEFAULT_FPS)
+    p_r_co.add_argument("--audio-index", type=int, default=0)
+    p_r_co.add_argument("--dry-run", action="store_true")
+    p_r_co.add_argument("--json", action="store_true")
+    p_r_co.set_defaults(func=_cmd_reels_collage)
 
     return parser
 

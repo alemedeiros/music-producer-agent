@@ -57,8 +57,12 @@ music-producer-agent/
 │   ├── music-producer-agent          # primary CLI entrypoint (PYTHONPATH=src)
 │   └── logic-agent                   # backwards-compatible CLI alias
 ├── skills/
-│   └── logic-pro-agent/
-│       └── SKILL.md                  # agent execution workflow & safety contract
+│   ├── logic-pro-agent/
+│   │   └── SKILL.md                  # Logic Pro workflow & safety contract
+│   ├── obs-studio-agent/
+│   │   └── SKILL.md                  # OBS Studio vertical 9:16 & WebSocket v5 contract
+│   └── reels-video-agent/
+│       └── SKILL.md                  # Reels ffmpeg analysis/sync/collage contract
 ├── src/logic_pro_agent/
 │   ├── __init__.py                   # package version (0.2.0)
 │   ├── models.py                     # ProjectPlan schema_version 1 dataclasses & validation
@@ -66,6 +70,8 @@ music-producer-agent/
 │   ├── project.py                    # .logicx inspector, read-only ProjectData walker, cloner
 │   ├── plugins.py                    # AU resolver, VST->AU guidance, .aupreset/.patch staging
 │   ├── organization.py               # naming, categories, Logic 96-color map, icons, stacks
+│   ├── obs.py                        # RFC 6455 obs-websocket v5, CoreAudio mapper, 9:16 profiles, scrcpy
+│   ├── reels.py                      # ffprobe/ffmpeg take analyzer, optional numpy FFT sync, loudnorm, collages
 │   ├── driver.py                     # hybrid orchestrator (staging + logic-ax invocation)
 │   └── cli.py                        # CLI dispatch
 ├── swift/
@@ -128,6 +134,9 @@ Canonical fixture: [sample_plan.json](../tests/fixtures/sample_plan.json).
 - `scaffold <plan.json> --out-dir <dir> [--template <name>] [--json]`
 - `plan <plan.json> [--json]`
 - `apply <plan.json> --out-dir <dir> [--template <name>] [--dry-run | --execute] [--json]`
+- `obs scenes list|switch`, `obs input mute-get|mute-set|monitor-get`, `obs transform`, `obs record start|stop` (RFC 6455 `obs-websocket` v5)
+- `obs map-channels`, `obs generate-profile`, `obs generate-scenes`, `obs scrcpy-cmd`
+- `reels analyze`, `reels sync`, `reels normalize`, `reels crop`, `reels collage` (`2-up`/`3-up`/`2x2`)
 
 ## 5. Template & Fixture Provenance
 

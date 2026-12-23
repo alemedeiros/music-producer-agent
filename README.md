@@ -38,7 +38,7 @@ cd music-producer-agent
 
 ```bash
 ./bin/music-producer-agent doctor --json
-./scripts/run-tests.sh   # 35 unit + 7 integration + 16 swift (58 headless tests)
+./scripts/run-tests.sh   # 56 unit + 7 integration + 16 swift (79 headless tests)
 ```
 
 Both `./bin/music-producer-agent` (primary) and `./bin/logic-agent` (backwards-compatible alias) invoke the same CLI.
@@ -83,6 +83,15 @@ See [docs/architecture.md](docs/architecture.md) for diagrams and interface cont
 | `scaffold <plan.json> --out-dir <dir> [--template <name>] [--json]` | Stage `.logicx` clone, `.mid`, `organization.json`, `presets/`, and `ax_plan.json` headlessly. |
 | `plan <plan.json> [--json]` | Preview organization, plug-in resolutions, and AX steps without writing disk. |
 | `apply <plan.json> --out-dir <dir> [--template <name>] [--dry-run \| --execute] [--json]` | Scaffold project and invoke `build/logic-ax` (defaults to `--dry-run`; falls back to `fallback: "python-dry-run"` with exit `0` when `build/logic-ax` is uncompiled). |
+| `obs scenes list\|switch` / `obs input mute-get\|mute-set\|monitor-get` / `obs transform` / `obs record start\|stop` | Pure-stdlib RFC 6455 `obs-websocket` v5 client (SHA-256 auth via `--password` or `OBS_WEBSOCKET_PASSWORD`). |
+| `obs map-channels --device <name> --channels 1,2 [--device-id <id>] [--json]` | Build exact macOS CoreAudio `output-<sanitized>-<1-based-ch>` keys with `enable_downmix: false`. |
+| `obs generate-profile --out <basic.ini>` / `obs generate-scenes --name <name> --out <scenes.json>` | Generate vertical `9:16` (`1080x1920 @ 30fps`, `vt_h264_hw`, `hybrid_mov`, `48000 Hz`) profile & multi-scene JSON with `.pre-agent.bak` backups. |
+| `obs scrcpy-cmd [--serial <serial>] [--orientation 90] [--json]` | Build parameterized `scrcpy` Android USB vertical camera command (`--video-source=camera --capture-orientation=90 --no-audio`). |
+| `reels analyze <media> [--silence-floor-db -60.0] [--json]` | Inspect media via `ffprobe` + `ffmpeg` (`volumedetect`, `astats` L/R balance, `ebur128` LUFS & True Peak, silent-floor check). |
+| `reels sync --video <mp4> --audio <wav> [--out <mp4>] [--offset-ms <ms>] [--dry-run] [--json]` | Align audio/video (optional `numpy` FFT or explicit `--offset-ms`) with head-trim alignment and two-pass `-14 LUFS` / `-1.0 dBTP` normalization. |
+| `reels normalize --input <media> --out <media> [--audio <wav>] [--dry-run] [--json]` | Two-pass EBU R128 `-14 LUFS` / `-1.0 dBTP` CFR normalizer with optional audio swap. |
+| `reels crop --input <mp4> --out <mp4> [--anchor center] [--dry-run] [--json]` | Center-fill (or anchored) vertical `9:16` CFR crop/scale. |
+| `reels collage --layout 2-up\|3-up\|2x2 --inputs <...> --out <mp4> [--dry-run] [--json]` | Render multi-angle vertical `9:16` collages (`2-up`, `3-up`, `2x2`). |
 
 ### `./build/au-inspector`
 
@@ -132,8 +141,10 @@ music-producer-agent/
 │   ├── logic-open.applescript      # minimal Cocoa activate/open helper (no .sdef)
 │   ├── run-tests.sh                # builds Swift bridges + runs unit/integration/swift suites
 │   └── run-e2e-gui-tests.sh        # TCC-gated live Logic Pro E2E test runner
-├── skills/logic-pro-agent/
-│   └── SKILL.md                    # portable AI agent skill definition
+├── skills/
+│   ├── logic-pro-agent/SKILL.md    # Logic Pro agent skill definition
+│   ├── obs-studio-agent/SKILL.md   # OBS Studio vertical 9:16 & WebSocket v5 skill
+│   └── reels-video-agent/SKILL.md  # Reels ffmpeg analysis/sync/collage skill
 ├── src/logic_pro_agent/            # pure-stdlib Python package
 ├── swift/                          # native AudioToolbox and AX/CGEvent helpers
 ├── templates/README.md             # template policy (no .logicx binaries redistributed)
@@ -161,6 +172,8 @@ music-producer-agent/
 
 - [QUICKSTART.md](QUICKSTART.md)
 - [skills/logic-pro-agent/SKILL.md](skills/logic-pro-agent/SKILL.md)
+- [skills/obs-studio-agent/SKILL.md](skills/obs-studio-agent/SKILL.md)
+- [skills/reels-video-agent/SKILL.md](skills/reels-video-agent/SKILL.md)
 - [docs/architecture.md](docs/architecture.md)
 - [docs/human-handoff.md](docs/human-handoff.md)
 - [AGENTS.md](AGENTS.md) · [GEMINI.md](GEMINI.md)

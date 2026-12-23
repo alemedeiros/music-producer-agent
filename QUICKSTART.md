@@ -21,7 +21,7 @@ Expected: `logic_pro.version` (e.g., `"13.0.1"`), `tools.au_inspector_built: tru
 ./scripts/run-tests.sh
 ```
 
-Expected: builds Swift bridges and passes `35` unit + `7` integration + `16` swift tests (`58` headless total) using stock Apple AUs and synthetic fixtures (no paid/third-party plug-ins required).
+Expected: builds Swift bridges and passes `56` unit + `7` integration + `16` swift tests (`79` headless total) using stock Apple AUs and synthetic fixtures (no paid/third-party plug-ins required).
 
 ## 3. Discover Audio Units & Export a Preset
 
@@ -93,7 +93,26 @@ Only when `"accessibility_trusted": true`:
 
 Without Accessibility permission, `--execute` exits `2` with structured JSON remediation.
 
-## 7. Clean Up
+## 7. OBS Studio & Reels Helpers (Headless Preview)
+
+```bash
+# OBS CoreAudio channel mapping & vertical 9:16 configs (.pre-agent.bak preserved)
+./bin/music-producer-agent obs map-channels --device "USB Audio Interface" --channels 1,2 --json
+./bin/music-producer-agent obs generate-profile --out "$HOME/tmp/mpa-demo/obs/basic.ini" --json
+./bin/music-producer-agent obs generate-scenes --name "Vertical Studio" --out "$HOME/tmp/mpa-demo/obs/scenes.json" --json
+./bin/music-producer-agent obs scrcpy-cmd --orientation 90 --json
+
+# OBS WebSocket v5 (password via env var; never hardcode)
+# export OBS_WEBSOCKET_PASSWORD="<password>"
+# ./bin/music-producer-agent obs scenes list --json
+
+# Reels analysis, sync, normalize, 9:16 crop & collages (--dry-run previews ffmpeg cmds)
+./bin/music-producer-agent reels crop --input in.mp4 --out "$HOME/tmp/mpa-demo/vert.mp4" --dry-run --json
+./bin/music-producer-agent reels collage --layout 3-up --inputs a.mp4 b.mp4 c.mp4 --out "$HOME/tmp/mpa-demo/trio.mp4" --dry-run --json
+./bin/music-producer-agent reels sync --video cam.mp4 --audio master.wav --out "$HOME/tmp/mpa-demo/synced.mp4" --offset-ms 120 --dry-run --json
+```
+
+## 8. Clean Up
 
 ```bash
 rm -rf "$HOME/tmp/mpa-demo"

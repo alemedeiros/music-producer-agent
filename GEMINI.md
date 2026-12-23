@@ -5,6 +5,8 @@ Follow [AGENTS.md](AGENTS.md) as the authoritative agent contract for `music-pro
 ## Quick Routing
 
 - **Execute Logic Pro tasks** (project creation, MIDI, AU/VST resolution & presets, track organization/stacks): read and follow [skills/logic-pro-agent/SKILL.md](skills/logic-pro-agent/SKILL.md).
+- **Execute OBS Studio tasks** (`obs-websocket` v5, CoreAudio channel keys, vertical `9:16` profile/scene JSON, `scrcpy`): read and follow [skills/obs-studio-agent/SKILL.md](skills/obs-studio-agent/SKILL.md).
+- **Execute Reels video tasks** (`ffprobe`/`ffmpeg` analysis, optional-`numpy` FFT sync, `-14 LUFS`/`-1.0 dBTP` normalize, `9:16` crop/collage): read and follow [skills/reels-video-agent/SKILL.md](skills/reels-video-agent/SKILL.md).
 - **Architecture & interface contracts**: [docs/architecture.md](docs/architecture.md).
 - **TCC permissions / optional packages**: [docs/human-handoff.md](docs/human-handoff.md) (never run `sudo`/`brew`; emit 5-field handoff if needed).
 - **Human docs & governance**: [README.md](README.md), [QUICKSTART.md](QUICKSTART.md), [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [LICENSE](LICENSE).

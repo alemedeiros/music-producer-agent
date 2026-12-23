@@ -177,4 +177,6 @@ To attach an existing `.aupreset` to a track, set `track.plugin.aupreset_path` i
 
 - [docs/architecture.md](../../docs/architecture.md)
 - [docs/human-handoff.md](../../docs/human-handoff.md)
+- [skills/obs-studio-agent/SKILL.md](../obs-studio-agent/SKILL.md)
+- [skills/reels-video-agent/SKILL.md](../reels-video-agent/SKILL.md)
 - [tests/fixtures/sample_plan.json](../../tests/fixtures/sample_plan.json)

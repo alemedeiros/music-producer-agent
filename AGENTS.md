@@ -12,7 +12,8 @@ Repo-specific operational contract for AI coding and automation agents working i
 - **No blanket AU instantiation**: `build/au-inspector list` `MUST NOT` call `AudioComponentInstanceNew`. Only `inspect` and `export-preset` may instantiate the single requested AU.
 - **Portable stock-AU tests**: Default fixtures and required tests `MUST` rely only on stock Apple AUs (`DLSMusicDevice`, `AUSampler`, `AUDynamicsProcessor`) and synthetic `.logicx` fixtures in temp directories so `./scripts/run-tests.sh` passes on any clean Mac (and `.github/workflows/ci.yml` runs headlessly on `macos-15`).
 - **TCC gate**: Any live GUI/AX action (`logic-ax --execute`, `--inspect-ui`, `apply --execute`) `MUST` check `AXIsProcessTrusted()` first and exit `2` with JSON remediation when untrusted.
-- **Dual-surface docs**: After code, CLI, template, or script changes, update both human docs (`README.md`, `QUICKSTART.md`, `docs/`) and agent docs (`AGENTS.md`, `GEMINI.md`, `skills/logic-pro-agent/SKILL.md`).
+- **Dual-surface docs**: After code, CLI, template, or script changes, update both human docs (`README.md`, `QUICKSTART.md`, `docs/`) and agent docs (`AGENTS.md`, `GEMINI.md`, `skills/*/SKILL.md`).
+- **No secrets or personal identifiers**: `MUST NOT` commit personal paths, device serials, WebSocket passwords, emails, or Drive/Sheet IDs. Parameterize all credentials/IDs (`OBS_WEBSOCKET_PASSWORD`, `--serial`, etc.).
 
 ## Key Entrypoints & Layout
 
@@ -22,6 +23,8 @@ Repo-specific operational contract for AI coding and automation agents working i
   - `project.py`: read-only `.logicx` inspector, `ProjectData` chunk walker, local Logic Pro `Quickstart.logicx` / `--template` cloner
   - `plugins.py`: AU discovery, VST/VST3 -> AU resolution, `.aupreset` / `.patch` / `.cst` staging
   - `organization.py`: `CATEGORY_DEFAULTS`, Logic 96-color palette (`0..95`), icon map, Track Stack validation
+  - `obs.py`: pure-stdlib RFC 6455 `obs-websocket` v5 client (SHA-256 auth), macOS CoreAudio `output-<sanitized>-<ch>` mapper, vertical `9:16` `basic.ini`/scene JSON generators (`.pre-agent.bak`), `scrcpy` camera builder
+  - `reels.py`: pure-stdlib `ffprobe`/`ffmpeg` take analyzer (`volumedetect`, `astats`, `ebur128`, silent-floor check), optional-`numpy` FFT sync, two-pass `-14 LUFS`/`-1.0 dBTP` loudnorm, `9:16` crop & `2-up`/`3-up`/`2x2` collages
   - `driver.py`: `doctor`, `build_ax_plan`, `compile_plan_summary`, `scaffold_project`, `apply_plan`, `run_logic_ax`
 - `swift/au-inspector.swift` -> `build/au-inspector` (`list`, `inspect`, `export-preset`)
 - `swift/logic-ax.swift` -> `build/logic-ax` (`--check-permissions`, `--inspect-ui`, `--dry-run --plan`, `--execute --plan`)
@@ -49,7 +52,7 @@ Repo-specific operational contract for AI coding and automation agents working i
 
 ## Documentation Map
 
-- Agent skill & plugin manifest: [skills/logic-pro-agent/SKILL.md](skills/logic-pro-agent/SKILL.md), [plugin.json](plugin.json)
+- Agent skills & plugin manifest: [skills/logic-pro-agent/SKILL.md](skills/logic-pro-agent/SKILL.md), [skills/obs-studio-agent/SKILL.md](skills/obs-studio-agent/SKILL.md), [skills/reels-video-agent/SKILL.md](skills/reels-video-agent/SKILL.md), [plugin.json](plugin.json)
 - Architecture & contracts: [docs/architecture.md](docs/architecture.md)
 - TCC & optional tools handoff: [docs/human-handoff.md](docs/human-handoff.md)
 - Human overview & quickstart: [README.md](README.md), [QUICKSTART.md](QUICKSTART.md)
