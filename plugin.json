@@ -1,0 +1,12 @@
+{
+  "name": "music-producer-agent",
+  "displayName": "Music Producer Agent",
+  "version": "0.2.0",
+  "description": "macOS + Logic Pro music-production agent toolkit: headless multi-track project scaffolding, SMF Type 1 MIDI pattern compilation, Audio Unit discovery & .aupreset export, and TCC-gated AX/CGEvent track organization.",
+  "repository": "https://github.com/alemedeiros/music-producer-agent",
+  "suggestedPrompts": [
+    "Create a new multi-track Logic Pro project in ~/tmp/ with MIDI patterns, stock Apple Audio Units (AUSampler/DLSMusicDevice), colors, and a Summing Track Stack.",
+    "List installed Audio Units, resolve a VST3 name to an Apple AU equivalent, and export a validated .aupreset file.",
+    "Compile a declarative drum_grid and chord progression into an SMF Type 1 MIDI file and inspect its tracks."
+  ]
+}

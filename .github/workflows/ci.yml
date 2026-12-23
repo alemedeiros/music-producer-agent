@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check Logic Pro availability
+        run: |
+          if [ -d "/Applications/Logic Pro.app" ]; then
+            echo "Logic Pro.app: present"
+          else
+            echo "Logic Pro.app: absent (Logic bundle tests will skip cleanly)"
+          fi
+
+      - name: Build Swift bridges
+        run: ./scripts/build-swift.sh
+
+      - name: Smoke-test CLI wrappers
+        run: |
+          ./bin/music-producer-agent --help
+          ./bin/logic-agent --help
+          ./bin/music-producer-agent doctor --json
+
+      - name: Run headless test suites
+        run: ./scripts/run-tests.sh

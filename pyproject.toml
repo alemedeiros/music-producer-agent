@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "music-producer-agent"
+version = "0.2.0"
+description = "macOS + Logic Pro personal music-production agent toolkit (pure Python stdlib + Swift 6)"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "Alexandre Medeiros"}]
+requires-python = ">=3.10"
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/alemedeiros/music-producer-agent"
+Repository = "https://github.com/alemedeiros/music-producer-agent"
+Issues = "https://github.com/alemedeiros/music-producer-agent/issues"
+
+[project.scripts]
+music-producer-agent = "logic_pro_agent.cli:main"
+logic-agent = "logic_pro_agent.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,32 @@
+# Output & temporary Logic Pro projects (only templates/ and tests/fixtures/ are tracked)
+*.logicx
+*.logicx/
+!templates/**/*.logicx
+!templates/**/*.logicx/**
+!tests/fixtures/**/*.logicx
+!tests/fixtures/**/*.logicx/**
+
+# Logic Pro transient / heavy / machine-specific bundle internals
+Undo Data.nosync/
+Project File Backups/
+PreviewMovie.mp4
+WindowImage.jpg
+Autosave/
+
+# Build & runtime artifacts
+build/
+bin/*.dSYM/
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+.pytest_cache/
+out/
+output/
+tmp/
+*.egg-info/
+
+# macOS
+.DS_Store
+*.swp
+*.swo
