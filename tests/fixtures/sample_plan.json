@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "project_name": "synthwave-sketch",
+  "bpm": 118.0,
+  "time_signature": [4, 4],
+  "key": "A",
+  "mode": "minor",
+  "sample_rate": 48000,
+  "template": "minimal.logicx",
+  "markers": [
+    {"bar": 1, "name": "Intro"},
+    {"bar": 5, "name": "Drop"}
+  ],
+  "stacks": [
+    {
+      "name": "Rhythm Section",
+      "kind": "summing",
+      "color": "orange",
+      "category": "DRUMS",
+      "track_ids": ["drums", "bass"]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "drums",
+      "name": "Drums - 808",
+      "category": "DRUMS",
+      "kind": "software_instrument",
+      "midi_channel": 10,
+      "color": "orange",
+      "icon": "drums",
+      "plugin": {
+        "query": "AUSampler",
+        "type": "aumu",
+        "preset_name": "Default",
+        "aupreset_path": null
+      },
+      "pattern": {
+        "bars": 4,
+        "drum_grid": {
+          "steps_per_bar": 16,
+          "hits": {
+            "36": "x...x...x...x...",
+            "38": "....x.......x...",
+            "42": "x.x.x.x.x.x.x.x."
+          }
+        }
+      }
+    },
+    {
+      "id": "bass",
+      "name": "Bass - DLS",
+      "category": "BASS",
+      "kind": "software_instrument",
+      "midi_channel": 1,
+      "color": "purple",
+      "icon": "synth_bass",
+      "plugin": {
+        "query": "DLSMusicDevice",
+        "type": "aumu",
+        "preset_name": "Default",
+        "aupreset_path": null
+      },
+      "pattern": {
+        "bars": 4,
+        "notes": [
+          {"pitch": 33, "start_beat": 0.0, "duration_beats": 0.5, "velocity": 104},
+          {"pitch": 33, "start_beat": 0.5, "duration_beats": 0.5, "velocity": 92},
+          {"pitch": 33, "start_beat": 1.0, "duration_beats": 0.5, "velocity": 100},
+          {"pitch": 33, "start_beat": 1.5, "duration_beats": 0.5, "velocity": 90},
+          {"pitch": 33, "start_beat": 2.0, "duration_beats": 0.5, "velocity": 104},
+          {"pitch": 33, "start_beat": 2.5, "duration_beats": 0.5, "velocity": 92},
+          {"pitch": 36, "start_beat": 3.0, "duration_beats": 0.5, "velocity": 98},
+          {"pitch": 35, "start_beat": 3.5, "duration_beats": 0.5, "velocity": 94},
+          {"pitch": 29, "start_beat": 4.0, "duration_beats": 0.5, "velocity": 104},
+          {"pitch": 29, "start_beat": 4.5, "duration_beats": 0.5, "velocity": 92},
+          {"pitch": 29, "start_beat": 5.0, "duration_beats": 0.5, "velocity": 100},
+          {"pitch": 29, "start_beat": 5.5, "duration_beats": 0.5, "velocity": 90},
+          {"pitch": 29, "start_beat": 6.0, "duration_beats": 0.5, "velocity": 104},
+          {"pitch": 29, "start_beat": 6.5, "duration_beats": 0.5, "velocity": 92},
+          {"pitch": 33, "start_beat": 7.0, "duration_beats": 0.5, "velocity": 98},
+          {"pitch": 31, "start_beat": 7.5, "duration_beats": 0.5, "velocity": 94},
+          {"pitch": 36, "start_beat": 8.0, "duration_beats": 0.5, "velocity": 104},
+          {"pitch": 36, "start_beat": 8.5, "duration_beats": 0.5, "velocity": 92},
+          {"pitch": 36, "start_beat": 9.0, "duration_beats": 0.5, "velocity": 100},
+          {"pitch": 36, "start_beat": 9.5, "duration_beats": 0.5, "velocity": 90},
+          {"pitch": 36, "start_beat": 10.0, "duration_beats": 0.5, "velocity": 104},
+          {"pitch": 36, "start_beat": 10.5, "duration_beats": 0.5, "velocity": 92},
+          {"pitch": 38, "start_beat": 11.0, "duration_beats": 0.5, "velocity": 98},
+          {"pitch": 36, "start_beat": 11.5, "duration_beats": 0.5, "velocity": 94},
+          {"pitch": 31, "start_beat": 12.0, "duration_beats": 0.5, "velocity": 104},
+          {"pitch": 31, "start_beat": 12.5, "duration_beats": 0.5, "velocity": 92},
+          {"pitch": 31, "start_beat": 13.0, "duration_beats": 0.5, "velocity": 100},
+          {"pitch": 31, "start_beat": 13.5, "duration_beats": 0.5, "velocity": 90},
+          {"pitch": 31, "start_beat": 14.0, "duration_beats": 0.5, "velocity": 104},
+          {"pitch": 31, "start_beat": 14.5, "duration_beats": 0.5, "velocity": 92},
+          {"pitch": 28, "start_beat": 15.0, "duration_beats": 0.5, "velocity": 102},
+          {"pitch": 31, "start_beat": 15.5, "duration_beats": 0.5, "velocity": 96}
+        ]
+      }
+    }
+  ]
+}
