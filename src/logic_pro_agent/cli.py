@@ -1,0 +1,267 @@
+"""Command-line interface for music-producer-agent (`bin/music-producer-agent`, `bin/logic-agent`)."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import sys
+from typing import Any, Sequence
+
+from .driver import apply_plan, compile_plan_summary, doctor, scaffold_project
+from .midi import compile_plan_to_smf, inspect_smf, write_smf
+from .models import PlanValidationError, VALID_AU_TYPES, load_project_plan
+from .plugins import export_aupreset, list_audio_units, resolve_plugin
+from .project import inspect_logicx
+
+
+def _emit(payload: Any, *, as_json: bool) -> None:
+    if as_json or isinstance(payload, dict):
+        print(json.dumps(payload, indent=2, default=str))
+    else:
+        print(str(payload))
+
+
+def _cmd_doctor(args: argparse.Namespace) -> int:
+    report = doctor()
+    if args.json:
+        _emit(report, as_json=True)
+    else:
+        lp = report["logic_pro"]
+        tools = report["tools"]
+        au = report["audio_units"] or {}
+        print(f"Platform: {report['platform']['system']} {report['platform']['machine']} (Python {report['platform']['python_version']})")
+        print(f"Logic Pro: {lp['version']} ({lp['build']}) installed={lp['installed']}")
+        print(f"Tools: swiftc={bool(tools['swiftc'])} auval={bool(tools['auval'])} au-inspector={tools['au_inspector_built']} logic-ax={tools['logic_ax_built']}")
+        print(f"Audio Units: count={au.get('count')} source={au.get('source', au.get('error'))}")
+        perms = report["permissions"]
+        if perms:
+            print(f"TCC Accessibility: trusted={perms.get('accessibility_trusted')} post_event={perms.get('post_event_access')}")
+        else:
+            print("TCC Accessibility: build/logic-ax not compiled")
+    return 0
+
+
+def _cmd_inspect(args: argparse.Namespace) -> int:
+    report = inspect_logicx(args.project, include_chunks=args.chunks)
+    if args.json:
+        _emit(report, as_json=True)
+    else:
+        md = report.get("metadata") or {}
+        pd = report.get("project_data") or {}
+        print(f"Bundle: {report['path']} ({report['bundle_bytes']} B)")
+        print(f"Metadata: BPM={md.get('BeatsPerMinute')} Tracks={md.get('NumberOfTracks')} SR={md.get('SampleRate')} Key={md.get('SongKey')} {md.get('SongGenderKey')} Version={md.get('Version')}")
+        if pd:
+            print(f"ProjectData: ver={pd.get('format_version')} chunks={pd.get('chunk_count')} exact_eof={pd.get('exact_eof')} bplist00={pd.get('embedded_bplist00_count')} GAMETSPP={pd.get('embedded_gametspp_count')}")
+            if args.chunks:
+                for c in pd.get("chunks", [])[:50]:
+                    print(f"  [{c['index']:04d}] @{c['offset']:08d} {c['tag']} ({c['reversed_tag']}) v{c['version']} sub={c['subtype']} len={c['payload_bytes']}")
+    return 0
+
+
+def _cmd_plugins_list(args: argparse.Namespace) -> int:
+    res = list_audio_units(au_type=args.type, query=args.query)
+    if args.json:
+        _emit(res, as_json=True)
+    else:
+        print(f"Audio Units ({res['count']}, source={res['source']}):")
+        for u in res["units"]:
+            print(f"  {u['type']} {u['subtype']} {u['manufacturer']}  {u['name']}")
+    return 0
+
+
+def _cmd_plugins_resolve(args: argparse.Namespace) -> int:
+    res = resolve_plugin(args.query, au_type=args.type)
+    if args.json:
+        _emit(res, as_json=True)
+    else:
+        if res["resolved"]:
+            sel = res["selected"]
+            print(f"Resolved: {sel['name']} ({sel['type']} {sel['subtype']} {sel['manufacturer']})")
+        else:
+            print(f"Unresolved: {args.query}")
+        if res["explanation"]:
+            print(f"Note: {res['explanation']}")
+    return 0 if res["resolved"] else 1
+
+
+def _cmd_midi_compile(args: argparse.Namespace) -> int:
+    plan = load_project_plan(args.plan)
+    mf = compile_plan_to_smf(plan)
+    nbytes = write_smf(args.out, mf)
+    summary = inspect_smf(args.out)
+    payload = {"ok": True, "out": str(args.out), "bytes": nbytes, "summary": summary}
+    if args.json:
+        _emit(payload, as_json=True)
+    else:
+        print(f"Wrote {nbytes} B to {args.out} ({summary['track_count']} tracks, ppq={summary['ppq']})")
+    return 0
+
+
+def _cmd_midi_inspect(args: argparse.Namespace) -> int:
+    summary = inspect_smf(args.file)
+    if args.json:
+        _emit(summary, as_json=True)
+    else:
+        print(f"SMF Format {summary['format']} ppq={summary['ppq']} tracks={summary['track_count']} bytes={summary['bytes']}")
+        if summary["tempos"]:
+            print(f"Tempos: {summary['tempos']}")
+        if summary["time_signatures"]:
+            print(f"Time Signatures: {summary['time_signatures']}")
+        if summary["markers"]:
+            print(f"Markers: {summary['markers']}")
+        for t in summary["tracks"]:
+            print(f"  Track {t['index']}: name={t['name']!r} notes={t['note_count']} cc={t['cc_count']} ch={t['channels']}")
+    return 0
+
+
+def _cmd_preset_export(args: argparse.Namespace) -> int:
+    res = export_aupreset(
+        query=args.query,
+        out_path=args.out,
+        au_type=args.type,
+        preset_number=args.preset_number,
+        name=args.name,
+    )
+    _emit(res, as_json=args.json)
+    return 0 if res.get("ok") else 1
+
+
+def _cmd_scaffold(args: argparse.Namespace) -> int:
+    plan = load_project_plan(args.plan)
+    res = scaffold_project(plan, args.out_dir, template=args.template)
+    if args.json:
+        _emit(res, as_json=True)
+    else:
+        print(f"Scaffolded {res['project_name']} -> {res['out_dir']}")
+        print(f"  .logicx: {res['logicx_path']} (ProjectData unchanged={res['clone']['project_data_unchanged']})")
+        print(f"  .mid:    {res['midi_path']} ({res['midi_bytes']} B)")
+        print(f"  org:     {res['organization_path']}")
+        print(f"  ax_plan: {res['ax_plan_path']}")
+    return 0
+
+
+def _cmd_plan(args: argparse.Namespace) -> int:
+    plan = load_project_plan(args.plan)
+    res = compile_plan_summary(plan)
+    if args.json:
+        _emit(res, as_json=True)
+    else:
+        ax = res["ax_plan"]
+        print(f"Plan: {res['project_name']} ({res['midi_track_count']} MIDI tracks, {ax['step_count']} AX steps)")
+        for s in ax["steps"]:
+            print(f"  {s['classification']} {s['id']}: {s['action']}")
+    return 0
+
+
+def _cmd_apply(args: argparse.Namespace) -> int:
+    plan = load_project_plan(args.plan)
+    do_execute = bool(args.execute)
+    res = apply_plan(
+        plan,
+        args.out_dir,
+        dry_run=not do_execute,
+        execute=do_execute,
+        template=args.template,
+    )
+    _emit(res, as_json=args.json)
+    return int(res.get("exit_code", 0 if res.get("ok") else 1))
+
+
+def build_parser() -> argparse.ArgumentParser:
+    prog_name = Path(sys.argv[0]).name if sys.argv and sys.argv[0] else "music-producer-agent"
+    parser = argparse.ArgumentParser(
+        prog=prog_name,
+        description="macOS + Logic Pro personal music-production agent toolkit",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_doc = sub.add_parser("doctor", help="Inspect host, Logic Pro, AU tools, and TCC readiness")
+    p_doc.add_argument("--json", action="store_true")
+    p_doc.set_defaults(func=_cmd_doctor)
+
+    p_ins = sub.add_parser("inspect", help="Read-only inspection of a .logicx project bundle")
+    p_ins.add_argument("project", help="Path to .logicx bundle")
+    p_ins.add_argument("--chunks", action="store_true", help="Include full ProjectData chunk list")
+    p_ins.add_argument("--json", action="store_true")
+    p_ins.set_defaults(func=_cmd_inspect)
+
+    p_plg = sub.add_parser("plugins", help="Audio Unit discovery and VST->AU resolution")
+    plg_sub = p_plg.add_subparsers(dest="plugins_command", required=True)
+
+    p_plg_list = plg_sub.add_parser("list", help="List installed Audio Units")
+    p_plg_list.add_argument("--type", choices=tuple(sorted(VALID_AU_TYPES)))
+    p_plg_list.add_argument("--query")
+    p_plg_list.add_argument("--json", action="store_true")
+    p_plg_list.set_defaults(func=_cmd_plugins_list)
+
+    p_plg_res = plg_sub.add_parser("resolve", help="Resolve plugin query to AU (explains VST/VST3)")
+    p_plg_res.add_argument("query")
+    p_plg_res.add_argument("--type", choices=tuple(sorted(VALID_AU_TYPES)))
+    p_plg_res.add_argument("--json", action="store_true")
+    p_plg_res.set_defaults(func=_cmd_plugins_resolve)
+
+    p_midi = sub.add_parser("midi", help="SMF Type 1 compilation and inspection")
+    midi_sub = p_midi.add_subparsers(dest="midi_command", required=True)
+
+    p_midi_c = midi_sub.add_parser("compile", help="Compile ProjectPlan JSON to SMF Type 1 .mid")
+    p_midi_c.add_argument("plan")
+    p_midi_c.add_argument("--out", required=True)
+    p_midi_c.add_argument("--json", action="store_true")
+    p_midi_c.set_defaults(func=_cmd_midi_compile)
+
+    p_midi_i = midi_sub.add_parser("inspect", help="Inspect a Standard MIDI File")
+    p_midi_i.add_argument("file")
+    p_midi_i.add_argument("--json", action="store_true")
+    p_midi_i.set_defaults(func=_cmd_midi_inspect)
+
+    p_pre = sub.add_parser("preset", help="Audio Unit .aupreset utilities")
+    pre_sub = p_pre.add_subparsers(dest="preset_command", required=True)
+
+    p_pre_e = pre_sub.add_parser("export", help="Export .aupreset via build/au-inspector")
+    p_pre_e.add_argument("--query", required=True)
+    p_pre_e.add_argument("--out", required=True)
+    p_pre_e.add_argument("--type", choices=tuple(sorted(VALID_AU_TYPES)))
+    p_pre_e.add_argument("--preset-number", type=int)
+    p_pre_e.add_argument("--name")
+    p_pre_e.add_argument("--json", action="store_true")
+    p_pre_e.set_defaults(func=_cmd_preset_export)
+
+    p_scaf = sub.add_parser("scaffold", help="Headlessly stage .logicx + .mid + organization + ax_plan")
+    p_scaf.add_argument("plan")
+    p_scaf.add_argument("--out-dir", required=True)
+    p_scaf.add_argument("--template")
+    p_scaf.add_argument("--json", action="store_true")
+    p_scaf.set_defaults(func=_cmd_scaffold)
+
+    p_plan = sub.add_parser("plan", help="Compile and print deterministic execution plan")
+    p_plan.add_argument("plan")
+    p_plan.add_argument("--json", action="store_true")
+    p_plan.set_defaults(func=_cmd_plan)
+
+    p_app = sub.add_parser("apply", help="Scaffold project and run logic-ax (--dry-run or --execute)")
+    p_app.add_argument("plan")
+    p_app.add_argument("--out-dir", required=True)
+    p_app.add_argument("--template")
+    mode_grp = p_app.add_mutually_exclusive_group()
+    mode_grp.add_argument("--dry-run", action="store_true", default=True)
+    mode_grp.add_argument("--execute", action="store_true")
+    p_app.add_argument("--json", action="store_true")
+    p_app.set_defaults(func=_cmd_apply)
+
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        return int(args.func(args))
+    except BrokenPipeError:
+        return 0
+    except PlanValidationError as exc:
+        print(json.dumps({"ok": False, "error": "plan_validation_error", "details": exc.errors}), file=sys.stderr)
+        return 1
+    except Exception as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}), file=sys.stderr)
+        return 1
