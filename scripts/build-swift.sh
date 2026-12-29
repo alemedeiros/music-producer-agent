@@ -28,7 +28,13 @@ mkdir -p "${BUILD_DIR}"
   -framework CoreGraphics \
   -framework Foundation
 
-chmod +x "${BUILD_DIR}/au-inspector" "${BUILD_DIR}/logic-ax"
+"${SWIFTC}" -O -swift-version 6 \
+  "${REPO_ROOT}/swift/midi-bridge.swift" \
+  -o "${BUILD_DIR}/midi-bridge" \
+  -framework CoreMIDI \
+  -framework Foundation
+
+chmod +x "${BUILD_DIR}/au-inspector" "${BUILD_DIR}/logic-ax" "${BUILD_DIR}/midi-bridge"
 
 echo "Built:"
-ls -lh "${BUILD_DIR}/au-inspector" "${BUILD_DIR}/logic-ax"
+ls -lh "${BUILD_DIR}/au-inspector" "${BUILD_DIR}/logic-ax" "${BUILD_DIR}/midi-bridge"

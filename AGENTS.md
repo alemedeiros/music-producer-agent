@@ -25,10 +25,12 @@ Repo-specific operational contract for AI coding and automation agents working i
   - `organization.py`: `CATEGORY_DEFAULTS`, Logic 96-color palette (`0..95`), icon map, Track Stack validation
   - `obs.py`: pure-stdlib RFC 6455 `obs-websocket` v5 client (SHA-256 auth), macOS CoreAudio `output-<sanitized>-<ch>` mapper, vertical `9:16` `basic.ini`/scene JSON generators (`.pre-agent.bak`), `scrcpy` camera builder
   - `reels.py`: pure-stdlib `ffprobe`/`ffmpeg` take analyzer (`volumedetect`, `astats`, `ebur128`, silent-floor check), optional-`numpy` FFT sync, two-pass `-14 LUFS`/`-1.0 dBTP` loudnorm, `9:16` crop & `2-up`/`3-up`/`2x2` collages
+  - `tankb.py`: pure-stdlib M-VAVE TANK-B (Bass) hardware probe (serial/signature redacted), slot <-> PC `1A..9D` <-> `0..35`, RIFF/WAVE PCM24 `44.1 kHz / 24-bit / mono / 1024` IR validator & `ffmpeg` converter, 36-slot bank-map validator (rejects Tank-G tokens) & cheat-sheet renderer, backing-track QA, dry-run-default CoreMIDI bridge wrapper (zero SysEx/OTA/BLE writes)
   - `driver.py`: `doctor`, `build_ax_plan`, `compile_plan_summary`, `scaffold_project`, `apply_plan`, `run_logic_ax`
 - `swift/au-inspector.swift` -> `build/au-inspector` (`list`, `inspect`, `export-preset`)
 - `swift/logic-ax.swift` -> `build/logic-ax` (`--check-permissions`, `--inspect-ui`, `--dry-run --plan`, `--execute --plan`)
-- `scripts/build-swift.sh`: builds both Swift binaries
+- `swift/midi-bridge.swift` -> `build/midi-bridge` (`list`, read-only `monitor`, dry-run-default 2-byte `pc`; CoreMIDI + Foundation only, zero SysEx/OTA/BLE writes)
+- `scripts/build-swift.sh`: builds all three Swift binaries
 - `scripts/logic-open.applescript`: minimal Cocoa `activate`/`open` helper (absolute POSIX paths only)
 - `templates/README.md`: template policy (no Apple/commercial `.logicx` binaries redistributed in git)
 - `tests/fixtures/sample_plan.json`: canonical `ProjectPlan` fixture (stock Apple AUs)
@@ -39,7 +41,7 @@ Repo-specific operational contract for AI coding and automation agents working i
 - `0`: success (`BrokenPipeError` also returns `0`)
 - `1`: `PlanValidationError` (JSON on stderr), unresolved `plugins resolve`, failed `preset export`, invalid flags/subcommands on `build/au-inspector` or `build/logic-ax` (`conflicting_modes`, `missing_plan`, `missing_mode`, `unknown_flag`), or runtime error
 - `2`: TCC Accessibility not trusted (`logic-ax --inspect-ui`, `--execute`, `apply --execute`), OR CLI `argparse` syntax/usage error
-- `127`: `build/logic-ax` missing on `apply --execute` (`apply --dry-run` falls back to `fallback: "python-dry-run"` with exit `0`)
+- `127`: `build/logic-ax` missing on `apply --execute` (`apply --dry-run` falls back to `fallback: "python-dry-run"` with exit `0`), or `build/midi-bridge` missing on `tankb midi-pc --execute`
 
 ## Verification Commands
 
@@ -52,7 +54,7 @@ Repo-specific operational contract for AI coding and automation agents working i
 
 ## Documentation Map
 
-- Agent skills & plugin manifest: [skills/logic-pro-agent/SKILL.md](skills/logic-pro-agent/SKILL.md), [skills/obs-studio-agent/SKILL.md](skills/obs-studio-agent/SKILL.md), [skills/reels-video-agent/SKILL.md](skills/reels-video-agent/SKILL.md), [plugin.json](plugin.json)
+- Agent skills & plugin manifest: [skills/logic-pro-agent/SKILL.md](skills/logic-pro-agent/SKILL.md), [skills/obs-studio-agent/SKILL.md](skills/obs-studio-agent/SKILL.md), [skills/reels-video-agent/SKILL.md](skills/reels-video-agent/SKILL.md), [skills/mvave-tankb-agent/SKILL.md](skills/mvave-tankb-agent/SKILL.md), [plugin.json](plugin.json)
 - Architecture & contracts: [docs/architecture.md](docs/architecture.md)
 - TCC & optional tools handoff: [docs/human-handoff.md](docs/human-handoff.md)
 - Human overview & quickstart: [README.md](README.md), [QUICKSTART.md](QUICKSTART.md)

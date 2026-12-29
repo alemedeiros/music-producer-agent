@@ -25,4 +25,13 @@ run_suite "tests/unit" "unit tests"
 run_suite "tests/integration" "integration tests"
 run_suite "tests/swift" "swift bridge tests"
 
+TOP_TESTS=()
+while IFS= read -r f; do
+  TOP_TESTS+=("${f}")
+done < <(find "tests" -maxdepth 1 -name 'test_*.py' | sort)
+if [[ ${#TOP_TESTS[@]} -gt 0 ]]; then
+  echo "==> Running tankb & midi-bridge tests (tests/)"
+  python3 -m unittest -v "${TOP_TESTS[@]}"
+fi
+
 echo "==> All headless test suites passed."

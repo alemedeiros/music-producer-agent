@@ -38,7 +38,7 @@ cd music-producer-agent
 
 ```bash
 ./bin/music-producer-agent doctor --json
-./scripts/run-tests.sh   # 56 unit + 7 integration + 16 swift (79 headless tests)
+./scripts/run-tests.sh   # 56 unit + 7 integration + 16 swift + 18 tankb/midi-bridge (97 headless tests)
 ```
 
 Both `./bin/music-producer-agent` (primary) and `./bin/logic-agent` (backwards-compatible alias) invoke the same CLI.
@@ -92,6 +92,12 @@ See [docs/architecture.md](docs/architecture.md) for diagrams and interface cont
 | `reels normalize --input <media> --out <media> [--audio <wav>] [--dry-run] [--json]` | Two-pass EBU R128 `-14 LUFS` / `-1.0 dBTP` CFR normalizer with optional audio swap. |
 | `reels crop --input <mp4> --out <mp4> [--anchor center] [--dry-run] [--json]` | Center-fill (or anchored) vertical `9:16` CFR crop/scale. |
 | `reels collage --layout 2-up\|3-up\|2x2 --inputs <...> --out <mp4> [--dry-run] [--json]` | Render multi-angle vertical `9:16` collages (`2-up`, `3-up`, `2x2`). |
+| `tankb doctor [--json]` | Read-only USB (`0x4C4A:0xC755`), CoreAudio, CoreMIDI, `M-EFCS` / `M-Flasher` probe (serial & signature redacted; flags `M-Flasher.app` as non-Tank-B). |
+| `tankb midi-list [--json]` / `tankb midi-monitor --uid <id> [--seconds N] [--json]` | Enumerate CoreMIDI devices/endpoints (with `offline` flag) and run read-only MIDI/SysEx capture via `build/midi-bridge`. |
+| `tankb midi-pc --slot 1A..9D [--channel 1] [--uid <id>] [--execute] [--json]` | Dry-run-default 2-byte Program Change (`PC 0..35`). Refuses `--execute` if `--uid` is missing, offline, ambiguous, or non-matching (exit `1`). Zero SysEx/OTA/BLE writes. |
+| `tankb ir validate <path-or-dir> [--json]` / `tankb ir convert <src.wav> --out <dst.wav> [--trim-db 0.0] [--json]` | Validate/convert cabinet IR `.wav` files (`44100 Hz / 24-bit PCM / mono / 1024 samples`). Refuses in-place overwrite. |
+| `tankb backing-check <dir> [--json]` | Audit backing tracks via `reels.py` (`44.1 kHz`, stereo, `TP <= -1.0 dBTP`, zero clipping). |
+| `tankb bank-map validate <preset_bank_map.json> [--json]` / `tankb bank-map render <json> --out <md> [--json]` | Validate 36-slot Tank-B bank maps (rejects Tank-G tokens `tremolo`/`room`/`spring`/`cloud`) and render Markdown cheat sheets. |
 
 ### `./build/au-inspector`
 
@@ -109,6 +115,13 @@ Single mutually exclusive mode per invocation:
 - `--execute --plan <ax_plan.json>` — Execute steps against Logic Pro in English UI locale (exit `2` if TCC untrusted). Live-verified actions: `activate`, `open_project`, `wait`, `wait_for_window`, `menu_press`, `keystroke`, `type_text`, `select_track`, `create_tracks` (`software_instrument`, `audio`, `external_midi`, `drummer`), `import_midi`, `load_patch` (`aumu`/`aufx` with `slot_index` and live `.aupreset` loading via AU header `Load…`, plus `logic_builtin` / explicit `menu_path` for built-ins like `Drum Machine Designer`), `goto_bar`, `split_at_playhead`, `rename_track`, `color_track`, `create_track_stack`, `save_project`, `close_project`.
 - `--help` / `-h`
 
+### `./build/midi-bridge`
+
+- `list [--json]` — Enumerate CoreMIDI devices, entities, sources, and destinations (`uid`, `name`, `manufacturer`, `model`, `offline`).
+- `monitor --uid <id> [--seconds N] [--json]` — Read-only incoming MIDI/SysEx listener (zero transmit calls).
+- `pc [--uid <id>] --channel <1..16> --program <0..35> [--execute] [--json]` — Dry-run default; transmits strictly 2-byte Program Change `[0xC0 | (ch-1), program]` only when `--execute` and an exact online `--uid` match. Zero SysEx/OTA/BLE/firmware write paths.
+- `--help` / `-h` / `help`
+
 ### Exit Codes
 
 | Exit | Meaning |
@@ -116,7 +129,7 @@ Single mutually exclusive mode per invocation:
 | `0` | Success (or `BrokenPipeError`). |
 | `1` | `PlanValidationError` (JSON on stderr), unresolved `plugins resolve`, failed `preset export`, invalid flags/subcommands on `build/au-inspector` or `build/logic-ax` (`conflicting_modes`, `missing_plan`, `missing_mode`, `unknown_flag`), or runtime error. |
 | `2` | Accessibility TCC permission missing (`logic-ax --inspect-ui`, `--execute`, `apply --execute`), OR CLI `argparse` syntax/usage error. |
-| `127` | `build/logic-ax` binary missing on `apply --execute` (run `./scripts/build-swift.sh`). |
+| `127` | `build/logic-ax` missing on `apply --execute`, or `build/midi-bridge` missing on `tankb midi-pc --execute` (run `./scripts/build-swift.sh`). |
 
 ---
 
@@ -128,7 +141,7 @@ music-producer-agent/
 ├── bin/
 │   ├── music-producer-agent        # primary CLI executable
 │   └── logic-agent                 # backwards-compatible CLI alias
-├── build/                          # compiled Swift binaries (au-inspector, logic-ax)
+├── build/                          # compiled Swift binaries (au-inspector, logic-ax, midi-bridge)
 ├── docs/
 │   ├── architecture.md
 │   ├── human-handoff.md
@@ -137,14 +150,15 @@ music-producer-agent/
 │       ├── automation-and-ax.md
 │       └── logicx-bundle-format.md
 ├── scripts/
-│   ├── build-swift.sh              # compiles swift/*.swift -> build/{au-inspector,logic-ax}
+│   ├── build-swift.sh              # compiles swift/*.swift -> build/{au-inspector,logic-ax,midi-bridge}
 │   ├── logic-open.applescript      # minimal Cocoa activate/open helper (no .sdef)
 │   ├── run-tests.sh                # builds Swift bridges + runs unit/integration/swift suites
 │   └── run-e2e-gui-tests.sh        # TCC-gated live Logic Pro E2E test runner
 ├── skills/
 │   ├── logic-pro-agent/SKILL.md    # Logic Pro agent skill definition
 │   ├── obs-studio-agent/SKILL.md   # OBS Studio vertical 9:16 & WebSocket v5 skill
-│   └── reels-video-agent/SKILL.md  # Reels ffmpeg analysis/sync/collage skill
+│   ├── reels-video-agent/SKILL.md  # Reels ffmpeg analysis/sync/collage skill
+│   └── mvave-tankb-agent/SKILL.md  # M-VAVE TANK-B (Bass) IR/bank-map/MIDI skill
 ├── src/logic_pro_agent/            # pure-stdlib Python package
 ├── swift/                          # native AudioToolbox and AX/CGEvent helpers
 ├── templates/README.md             # template policy (no .logicx binaries redistributed)
@@ -174,6 +188,7 @@ music-producer-agent/
 - [skills/logic-pro-agent/SKILL.md](skills/logic-pro-agent/SKILL.md)
 - [skills/obs-studio-agent/SKILL.md](skills/obs-studio-agent/SKILL.md)
 - [skills/reels-video-agent/SKILL.md](skills/reels-video-agent/SKILL.md)
+- [skills/mvave-tankb-agent/SKILL.md](skills/mvave-tankb-agent/SKILL.md)
 - [docs/architecture.md](docs/architecture.md)
 - [docs/human-handoff.md](docs/human-handoff.md)
 - [AGENTS.md](AGENTS.md) · [GEMINI.md](GEMINI.md)

@@ -61,8 +61,10 @@ music-producer-agent/
 │   │   └── SKILL.md                  # Logic Pro workflow & safety contract
 │   ├── obs-studio-agent/
 │   │   └── SKILL.md                  # OBS Studio vertical 9:16 & WebSocket v5 contract
-│   └── reels-video-agent/
-│       └── SKILL.md                  # Reels ffmpeg analysis/sync/collage contract
+│   ├── reels-video-agent/
+│   │   └── SKILL.md                  # Reels ffmpeg analysis/sync/collage contract
+│   └── mvave-tankb-agent/
+│       └── SKILL.md                  # M-VAVE TANK-B (Bass) IR/bank-map/MIDI contract
 ├── src/logic_pro_agent/
 │   ├── __init__.py                   # package version (0.2.0)
 │   ├── models.py                     # ProjectPlan schema_version 1 dataclasses & validation
@@ -72,13 +74,15 @@ music-producer-agent/
 │   ├── organization.py               # naming, categories, Logic 96-color map, icons, stacks
 │   ├── obs.py                        # RFC 6455 obs-websocket v5, CoreAudio mapper, 9:16 profiles, scrcpy
 │   ├── reels.py                      # ffprobe/ffmpeg take analyzer, optional numpy FFT sync, loudnorm, collages
+│   ├── tankb.py                      # M-VAVE TANK-B probe, IR PCM24 validate/convert, bank-map, MIDI PC wrapper
 │   ├── driver.py                     # hybrid orchestrator (staging + logic-ax invocation)
 │   └── cli.py                        # CLI dispatch
 ├── swift/
 │   ├── au-inspector.swift            # AudioToolbox enumeration, inspect, .aupreset export
-│   └── logic-ax.swift                # AXUIElement + CGEvent automation & TCC preflight
+│   ├── logic-ax.swift                # AXUIElement + CGEvent automation & TCC preflight
+│   └── midi-bridge.swift             # CoreMIDI list, read-only monitor, gated 2-byte PC sender
 ├── scripts/
-│   ├── build-swift.sh                # compiles swift/*.swift -> build/{au-inspector,logic-ax}
+│   ├── build-swift.sh                # compiles swift/*.swift -> build/{au-inspector,logic-ax,midi-bridge}
 │   ├── logic-open.applescript        # minimal Cocoa activate/open helper
 │   ├── run-tests.sh                  # headless unit + integration + swift test runner
 │   └── run-e2e-gui-tests.sh          # TCC-gated live Logic Pro E2E runner
@@ -137,6 +141,13 @@ Canonical fixture: [sample_plan.json](../tests/fixtures/sample_plan.json).
 - `obs scenes list|switch`, `obs input mute-get|mute-set|monitor-get`, `obs transform`, `obs record start|stop` (RFC 6455 `obs-websocket` v5)
 - `obs map-channels`, `obs generate-profile`, `obs generate-scenes`, `obs scrcpy-cmd`
 - `reels analyze`, `reels sync`, `reels normalize`, `reels crop`, `reels collage` (`2-up`/`3-up`/`2x2`)
+- `tankb doctor`, `tankb midi-list`, `tankb midi-pc` (dry-run default, gated 2-byte PC), `tankb midi-monitor` (read-only), `tankb ir validate|convert`, `tankb backing-check`, `tankb bank-map validate|render`
+
+### 4.5 `build/midi-bridge` Contract
+
+- `midi-bridge list [--json]` -> JSON `{ "ok": true, "device_count", "source_count", "destination_count", "devices", "sources", "destinations" }` with `offline` bool on each device/endpoint.
+- `midi-bridge monitor --uid <id> [--seconds N] [--json]` -> read-only CoreMIDI capture of incoming MIDI/SysEx packets (zero transmit calls); refuses missing/offline/ambiguous UID (exit `1`).
+- `midi-bridge pc [--uid <id>] --channel <1..16> --program <0..35> [--execute] [--json]` -> dry-run default; sends strictly 2-byte `[0xC0 | (ch-1), program]` only on `--execute` with an exact online `--uid`. Zero SysEx/OTA/BLE/firmware write code paths.
 
 ## 5. Template & Fixture Provenance
 

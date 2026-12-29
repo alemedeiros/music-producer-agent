@@ -35,6 +35,18 @@ from .reels import (
     swap_and_normalize,
     sync_audio_video,
 )
+from .tankb import (
+    TANKB_IR_SAMPLE_RATE,
+    check_backing_tracks,
+    convert_ir_wav,
+    detect_tankb_hardware,
+    list_midi_ports,
+    monitor_midi,
+    render_bank_cheatsheet,
+    send_midi_pc,
+    validate_bank_map,
+    validate_ir_wav,
+)
 
 
 def _emit(payload: Any, *, as_json: bool) -> None:
@@ -387,6 +399,95 @@ def _cmd_reels_collage(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_tankb_doctor(args: argparse.Namespace) -> int:
+    report = detect_tankb_hardware()
+    if args.json:
+        _emit(report, as_json=True)
+    else:
+        print(f"Tank-B detected: {report['tankb_detected']} (USB {report['target_usb_id']['vid']}:{report['target_usb_id']['pid']})")
+        print(f"USB devices: {len(report['usb_devices'])}, CoreAudio: {len(report['coreaudio_devices'])}")
+        mb = report["midi_bridge"]
+        print(f"MIDI bridge: built={mb['built']} online_jieli={len(mb['online_jieli_devices'])} offline_ignored={mb['offline_jieli_count']}")
+        apps = report["apps"]
+        print(f"M-EFCS: installed={apps['m_efcs']['installed']} version={apps['m_efcs']['version']}")
+        print(f"M-Flasher: installed={apps['m_flasher']['installed']} compatible=False")
+        for w in report["warnings"]:
+            print(f"WARNING: {w}")
+    return 0
+
+
+def _cmd_tankb_midi_list(args: argparse.Namespace) -> int:
+    res = list_midi_ports()
+    _emit(res, as_json=True)
+    return int(res.get("exit_code", 0 if res.get("ok") else 1))
+
+
+def _cmd_tankb_midi_pc(args: argparse.Namespace) -> int:
+    res = send_midi_pc(
+        args.slot,
+        device_uid=args.uid,
+        channel=args.channel,
+        execute=bool(args.execute),
+    )
+    _emit(res, as_json=True)
+    return int(res.get("exit_code", 0 if res.get("ok") else 1))
+
+
+def _cmd_tankb_midi_monitor(args: argparse.Namespace) -> int:
+    res = monitor_midi(args.uid, seconds=args.seconds)
+    _emit(res, as_json=True)
+    return int(res.get("exit_code", 0 if res.get("ok") else 1))
+
+
+def _cmd_tankb_ir_validate(args: argparse.Namespace) -> int:
+    res = validate_ir_wav(args.path, use_ffprobe_fallback=args.ffprobe_fallback)
+    _emit(res, as_json=True)
+    return 0 if res.get("ok") else 1
+
+
+def _cmd_tankb_ir_convert(args: argparse.Namespace) -> int:
+    res = convert_ir_wav(
+        args.src,
+        args.out,
+        trim_db=args.trim_db,
+        pad_or_trim=not args.no_pad_trim,
+    )
+    _emit(res, as_json=True)
+    return 0 if res.get("ok") else 1
+
+
+def _cmd_tankb_backing_check(args: argparse.Namespace) -> int:
+    res = check_backing_tracks(
+        args.dir,
+        target_sr=args.sample_rate,
+        target_channels=args.channels,
+        max_tp_dbtp=args.max_tp,
+    )
+    _emit(res, as_json=True)
+    return 0 if res.get("ok") else 1
+
+
+def _cmd_tankb_bank_map_validate(args: argparse.Namespace) -> int:
+    res = validate_bank_map(args.path)
+    _emit(res, as_json=True)
+    return 0 if res.get("ok") else 1
+
+
+def _cmd_tankb_bank_map_render(args: argparse.Namespace) -> int:
+    p = Path(args.path).expanduser()
+    bank_map = json.loads(p.read_text(encoding="utf-8"))
+    validation = validate_bank_map(bank_map)
+    if not validation["ok"]:
+        _emit({"ok": False, "error": "invalid_bank_map", "validation": validation}, as_json=True)
+        return 1
+    md = render_bank_cheatsheet(bank_map)
+    out_p = Path(args.out).expanduser()
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+    out_p.write_text(md, encoding="utf-8")
+    _emit({"ok": True, "source": str(p), "out": str(out_p), "bytes": len(md.encode("utf-8"))}, as_json=True)
+    return 0
+
+
 def _add_obs_ws_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=4455)
@@ -616,6 +717,68 @@ def build_parser() -> argparse.ArgumentParser:
     p_r_co.add_argument("--dry-run", action="store_true")
     p_r_co.add_argument("--json", action="store_true")
     p_r_co.set_defaults(func=_cmd_reels_collage)
+
+    p_tb = sub.add_parser("tankb", help="M-VAVE TANK-B (Bass) discovery, IR, backing-track, bank-map & MIDI tools")
+    tb_sub = p_tb.add_subparsers(dest="tankb_command", required=True)
+
+    p_tb_doc = tb_sub.add_parser("doctor", help="Read-only USB/CoreAudio/CoreMIDI/app probe (serial redacted)")
+    p_tb_doc.add_argument("--json", action="store_true")
+    p_tb_doc.set_defaults(func=_cmd_tankb_doctor)
+
+    p_tb_ml = tb_sub.add_parser("midi-list", help="Enumerate CoreMIDI devices/sources/destinations")
+    p_tb_ml.add_argument("--json", action="store_true")
+    p_tb_ml.set_defaults(func=_cmd_tankb_midi_list)
+
+    p_tb_pc = tb_sub.add_parser("midi-pc", help="Dry-run or send 2-byte MIDI Program Change (1A..9D)")
+    p_tb_pc.add_argument("--slot", required=True, help="Target Tank-B slot (1A..9D)")
+    p_tb_pc.add_argument("--channel", type=int, default=1, help="MIDI channel (1..16)")
+    p_tb_pc.add_argument("--uid", type=int, help="Explicit online CoreMIDI destination/device UID")
+    pc_mode = p_tb_pc.add_mutually_exclusive_group()
+    pc_mode.add_argument("--dry-run", action="store_true", default=True)
+    pc_mode.add_argument("--execute", action="store_true")
+    p_tb_pc.add_argument("--json", action="store_true")
+    p_tb_pc.set_defaults(func=_cmd_tankb_midi_pc)
+
+    p_tb_mon = tb_sub.add_parser("midi-monitor", help="Read-only MIDI/SysEx capture listener")
+    p_tb_mon.add_argument("--uid", type=int, required=True, help="Online CoreMIDI source/device UID")
+    p_tb_mon.add_argument("--seconds", type=int, default=15)
+    p_tb_mon.add_argument("--json", action="store_true")
+    p_tb_mon.set_defaults(func=_cmd_tankb_midi_monitor)
+
+    p_tb_ir = tb_sub.add_parser("ir", help="Cabinet IR .wav validation and conversion")
+    tb_ir_sub = p_tb_ir.add_subparsers(dest="tankb_ir_command", required=True)
+    p_tb_irv = tb_ir_sub.add_parser("validate", help="Validate RIFF PCM24 44.1 kHz mono 1024-sample IR(s)")
+    p_tb_irv.add_argument("path", help="IR .wav file or directory")
+    p_tb_irv.add_argument("--ffprobe-fallback", action="store_true")
+    p_tb_irv.add_argument("--json", action="store_true")
+    p_tb_irv.set_defaults(func=_cmd_tankb_ir_validate)
+    p_tb_irc = tb_ir_sub.add_parser("convert", help="Convert audio .wav to Tank-B IR format via ffmpeg")
+    p_tb_irc.add_argument("src")
+    p_tb_irc.add_argument("--out", required=True)
+    p_tb_irc.add_argument("--trim-db", type=float, default=0.0)
+    p_tb_irc.add_argument("--no-pad-trim", action="store_true")
+    p_tb_irc.add_argument("--json", action="store_true")
+    p_tb_irc.set_defaults(func=_cmd_tankb_ir_convert)
+
+    p_tb_bc = tb_sub.add_parser("backing-check", help="Audit backing-track audio files via reels.py")
+    p_tb_bc.add_argument("dir")
+    p_tb_bc.add_argument("--sample-rate", type=int, default=TANKB_IR_SAMPLE_RATE)
+    p_tb_bc.add_argument("--channels", type=int, default=2)
+    p_tb_bc.add_argument("--max-tp", type=float, default=-1.0)
+    p_tb_bc.add_argument("--json", action="store_true")
+    p_tb_bc.set_defaults(func=_cmd_tankb_backing_check)
+
+    p_tb_bm = tb_sub.add_parser("bank-map", help="Validate or render preset_bank_map.json")
+    tb_bm_sub = p_tb_bm.add_subparsers(dest="tankb_bank_map_command", required=True)
+    p_tb_bmv = tb_bm_sub.add_parser("validate", help="Validate 36-slot Tank-B bank map JSON")
+    p_tb_bmv.add_argument("path")
+    p_tb_bmv.add_argument("--json", action="store_true")
+    p_tb_bmv.set_defaults(func=_cmd_tankb_bank_map_validate)
+    p_tb_bmr = tb_bm_sub.add_parser("render", help="Render Tank-B Markdown cheat sheet")
+    p_tb_bmr.add_argument("path")
+    p_tb_bmr.add_argument("--out", required=True)
+    p_tb_bmr.add_argument("--json", action="store_true")
+    p_tb_bmr.set_defaults(func=_cmd_tankb_bank_map_render)
 
     return parser
 

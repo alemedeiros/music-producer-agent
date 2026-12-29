@@ -2,17 +2,19 @@
   "name": "music-producer-agent",
   "displayName": "Music Producer Agent",
   "version": "0.2.0",
-  "description": "macOS + Logic Pro music-production agent toolkit: headless multi-track project scaffolding, SMF Type 1 MIDI pattern compilation, Audio Unit discovery & .aupreset export, TCC-gated AX/CGEvent track organization, OBS Studio vertical 9:16 WebSocket v5 automation, and Reels ffmpeg analysis/sync/loudness/collage production.",
+  "description": "macOS + Logic Pro music-production agent toolkit: headless multi-track project scaffolding, SMF Type 1 MIDI pattern compilation, Audio Unit discovery & .aupreset export, TCC-gated AX/CGEvent track organization, OBS Studio vertical 9:16 WebSocket v5 automation, Reels ffmpeg analysis/sync/loudness/collage production, and M-VAVE TANK-B (Bass) IR/bank-map/backing-track/CoreMIDI tools.",
   "repository": "https://github.com/alemedeiros/music-producer-agent",
   "skills": [
     "skills/logic-pro-agent/SKILL.md",
     "skills/obs-studio-agent/SKILL.md",
-    "skills/reels-video-agent/SKILL.md"
+    "skills/reels-video-agent/SKILL.md",
+    "skills/mvave-tankb-agent/SKILL.md"
   ],
   "suggestedPrompts": [
     "Create a new multi-track Logic Pro project in ~/tmp/ with MIDI patterns, stock Apple Audio Units (AUSampler/DLSMusicDevice), colors, and a Summing Track Stack.",
     "List installed Audio Units, resolve a VST3 name to an Apple AU equivalent, and export a validated .aupreset file.",
     "Generate a vertical 9:16 OBS basic.ini profile and multi-scene JSON with CoreAudio channel keys, then switch scenes and start/stop recording over obs-websocket v5.",
-    "Analyze a recorded take with ffprobe/ebur128, sync studio master audio to phone video, normalize to -14 LUFS / -1.0 dBTP, and build a 2-up/3-up/2x2 vertical Reel collage."
+    "Analyze a recorded take with ffprobe/ebur128, sync studio master audio to phone video, normalize to -14 LUFS / -1.0 dBTP, and build a 2-up/3-up/2x2 vertical Reel collage.",
+    "Probe M-VAVE TANK-B USB/CoreAudio/CoreMIDI status (serial redacted), validate 44.1 kHz/24-bit/mono/1024-sample IR WAVs, validate preset_bank_map.json, or dry-run a 2-byte MIDI Program Change."
   ]
 }

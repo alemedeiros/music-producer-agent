@@ -21,7 +21,7 @@ Expected: `logic_pro.version` (e.g., `"13.0.1"`), `tools.au_inspector_built: tru
 ./scripts/run-tests.sh
 ```
 
-Expected: builds Swift bridges and passes `56` unit + `7` integration + `16` swift tests (`79` headless total) using stock Apple AUs and synthetic fixtures (no paid/third-party plug-ins required).
+Expected: builds Swift bridges and passes `56` unit + `7` integration + `16` swift + `18` tankb/midi-bridge tests (`97` headless total) using stock Apple AUs and synthetic fixtures (no paid/third-party plug-ins required).
 
 ## 3. Discover Audio Units & Export a Preset
 
@@ -110,6 +110,13 @@ Without Accessibility permission, `--execute` exits `2` with structured JSON rem
 ./bin/music-producer-agent reels crop --input in.mp4 --out "$HOME/tmp/mpa-demo/vert.mp4" --dry-run --json
 ./bin/music-producer-agent reels collage --layout 3-up --inputs a.mp4 b.mp4 c.mp4 --out "$HOME/tmp/mpa-demo/trio.mp4" --dry-run --json
 ./bin/music-producer-agent reels sync --video cam.mp4 --audio master.wav --out "$HOME/tmp/mpa-demo/synced.mp4" --offset-ms 120 --dry-run --json
+
+# M-VAVE TANK-B (Bass) read-only probe, IR validate, bank-map validate & dry-run PC
+./bin/music-producer-agent tankb doctor --json
+./bin/music-producer-agent tankb midi-list --json
+./bin/music-producer-agent tankb midi-pc --slot 1A --channel 1 --json
+./bin/music-producer-agent tankb ir validate "/path/to/IRs" --json
+./bin/music-producer-agent tankb bank-map validate "/path/to/preset_bank_map.json" --json
 ```
 
 ## 8. Clean Up
