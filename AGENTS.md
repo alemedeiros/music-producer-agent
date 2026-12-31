@@ -22,7 +22,7 @@ Repo-specific operational contract for AI coding and automation agents working i
   - `midi.py`: pure-stdlib SMF Type 1 encoder/decoder + pattern DSL (`drum_grid`, `notes`, `chords`, `arpeggio`, `cc`, `humanize`)
   - `project.py`: read-only `.logicx` inspector, `ProjectData` chunk walker, local Logic Pro `Quickstart.logicx` / `--template` cloner
   - `plugins.py`: AU discovery, VST/VST3 -> AU resolution, `.aupreset` / `.patch` / `.cst` staging
-  - `organization.py`: `CATEGORY_DEFAULTS`, Logic 96-color palette (`0..95`), icon map, Track Stack validation
+  - `organization.py`: `CATEGORY_DEFAULTS` (22 categories incl. `REFERENCE`/`REF`), `CATEGORY_ORDER`, `category_rank`, Logic 96-color palette (`0..95`), icon map, Track Stack validation, `organization_warnings`
   - `obs.py`: pure-stdlib RFC 6455 `obs-websocket` v5 client (SHA-256 auth), macOS CoreAudio `output-<sanitized>-<ch>` mapper, vertical `9:16` `basic.ini`/scene JSON generators (`.pre-agent.bak`), `scrcpy` camera builder
   - `reels.py`: pure-stdlib `ffprobe`/`ffmpeg` take analyzer (`volumedetect`, `astats`, `ebur128`, silent-floor check), optional-`numpy` FFT sync, two-pass `-14 LUFS`/`-1.0 dBTP` loudnorm, `9:16` crop & `2-up`/`3-up`/`2x2` collages
   - `tankb.py`: pure-stdlib M-VAVE TANK-B (Bass) hardware probe (serial/signature redacted), slot <-> PC `1A..9D` <-> `0..35`, RIFF/WAVE PCM24 `44.1 kHz / 24-bit / mono / 1024` IR validator & `ffmpeg` converter, 36-slot bank-map validator (rejects Tank-G tokens) & cheat-sheet renderer, backing-track QA, dry-run-default CoreMIDI bridge wrapper (zero SysEx/OTA/BLE writes)
@@ -54,7 +54,7 @@ Repo-specific operational contract for AI coding and automation agents working i
 
 ## Documentation Map
 
-- Agent skills & plugin manifest: [skills/logic-pro-agent/SKILL.md](skills/logic-pro-agent/SKILL.md), [skills/obs-studio-agent/SKILL.md](skills/obs-studio-agent/SKILL.md), [skills/reels-video-agent/SKILL.md](skills/reels-video-agent/SKILL.md), [skills/mvave-tankb-agent/SKILL.md](skills/mvave-tankb-agent/SKILL.md), [plugin.json](plugin.json)
+- Agent skills & plugin manifest: [skills/logic-pro-agent/SKILL.md](skills/logic-pro-agent/SKILL.md), [skills/daw-project-organization/SKILL.md](skills/daw-project-organization/SKILL.md), [skills/obs-studio-agent/SKILL.md](skills/obs-studio-agent/SKILL.md), [skills/reels-video-agent/SKILL.md](skills/reels-video-agent/SKILL.md), [skills/mvave-tankb-agent/SKILL.md](skills/mvave-tankb-agent/SKILL.md), [plugin.json](plugin.json)
 - Architecture & contracts: [docs/architecture.md](docs/architecture.md)
 - TCC & optional tools handoff: [docs/human-handoff.md](docs/human-handoff.md)
 - Human overview & quickstart: [README.md](README.md), [QUICKSTART.md](QUICKSTART.md)

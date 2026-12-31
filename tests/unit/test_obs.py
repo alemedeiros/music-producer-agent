@@ -245,23 +245,32 @@ class _MockOBSServer:
 
 class TestOBSMappingAndGenerators(unittest.TestCase):
     def test_sanitize_device_name_rules(self) -> None:
-        self.assertEqual(sanitize_device_name("USB Audio: Line-In_1 (Pro)!"), "USBAudio_Line_In_1Pro")
+        self.assertEqual(sanitize_device_name("USB Audio: Line-In_1 (Pro)!"), "USB_Audio__Line_In_1_Pro")
+        af_uid = "AppleUSBAudioEngine:ARTURIA:Audiofuse Studio:0000000000000001:1,2"
+        self.assertEqual(
+            sanitize_device_name(af_uid),
+            "ppleUSBAudioEngine_ARTURIA_Audiofuse_Studio_0000000000000001_12",
+        )
         long_name = "PREFIX-" + ("A" * 50) + ":B-C_D" + "!!" + "1234567890"
         expected_tail = long_name[-64:]
-        expected = "".join(ch if ch.isalnum() else ("_" if ch in "-_:" else "") for ch in expected_tail)
+        expected = "".join(ch if ch.isalnum() else ("_" if ch in "-_: " else "") for ch in expected_tail)
         self.assertEqual(sanitize_device_name(long_name), expected)
         self.assertLessEqual(len(sanitize_device_name(long_name)), 64)
 
     def test_coreaudio_channel_keys_and_downmix_disabled(self) -> None:
         key = coreaudio_channel_key("Studio Interface: 1-2", 2)
-        self.assertEqual(key, "output-StudioInterface_1_2-2")
+        self.assertEqual(key, "output-Studio_Interface__1_2-2")
+        af_key = coreaudio_channel_key(
+            "AppleUSBAudioEngine:ARTURIA:Audiofuse Studio:0000000000000001:1,2", 1
+        )
+        self.assertEqual(af_key, "output-ppleUSBAudioEngine_ARTURIA_Audiofuse_Studio_0000000000000001_12-1")
         with self.assertRaises(ValueError):
             coreaudio_channel_key("Studio Interface", 0)
         settings = build_coreaudio_input_settings("Studio Interface: 1-2", [1, 2], device_id="dev-uid-01")
         self.assertEqual(settings["device_id"], "dev-uid-01")
         self.assertIs(settings["enable_downmix"], False)
-        self.assertEqual(settings["output-StudioInterface_1_2-1"], 0)
-        self.assertEqual(settings["output-StudioInterface_1_2-2"], 1)
+        self.assertEqual(settings["output-Studio_Interface__1_2-1"], 0)
+        self.assertEqual(settings["output-Studio_Interface__1_2-2"], 1)
 
         mapped = build_coreaudio_input_settings("Loopback", {3: 0, 4: 1})
         self.assertEqual(mapped["output-Loopback-3"], 0)
@@ -295,8 +304,8 @@ class TestOBSMappingAndGenerators(unittest.TestCase):
         self.assertEqual(len(doc["scene_order"]), 3)
         audio_src = next(s for s in doc["sources"] if s["name"] == "Main Interface")
         self.assertIs(audio_src["settings"]["enable_downmix"], False)
-        self.assertIn("output-MainInterface-1", audio_src["settings"])
-        self.assertIn("output-MainInterface-2", audio_src["settings"])
+        self.assertIn("output-Main_Interface-1", audio_src["settings"])
+        self.assertIn("output-Main_Interface-2", audio_src["settings"])
 
     def test_write_with_backup_preserves_first_snapshot(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -386,7 +395,7 @@ class TestOBSCLI(unittest.TestCase):
             m = self._run("obs", "map-channels", "--device", "Interface: A-B", "--channels", "1,2", "--json")
             self.assertEqual(m.returncode, 0, m.stderr)
             mdata = json.loads(m.stdout)
-            self.assertEqual(mdata["sanitized_device"], "Interface_A_B")
+            self.assertEqual(mdata["sanitized_device"], "Interface__A_B")
             self.assertIs(mdata["settings"]["enable_downmix"], False)
 
             ini_out = Path(tmp) / "basic.ini"

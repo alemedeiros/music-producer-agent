@@ -6,6 +6,7 @@
   "repository": "https://github.com/alemedeiros/music-producer-agent",
   "skills": [
     "skills/logic-pro-agent/SKILL.md",
+    "skills/daw-project-organization/SKILL.md",
     "skills/obs-studio-agent/SKILL.md",
     "skills/reels-video-agent/SKILL.md",
     "skills/mvave-tankb-agent/SKILL.md"

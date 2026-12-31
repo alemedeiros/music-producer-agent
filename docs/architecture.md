@@ -59,6 +59,9 @@ music-producer-agent/
 ├── skills/
 │   ├── logic-pro-agent/
 │   │   └── SKILL.md                  # Logic Pro workflow & safety contract
+│   ├── daw-project-organization/
+│   │   ├── SKILL.md                  # DAW-portable track order, stacks & template hygiene
+│   │   └── references/               # logic-pro-mapping.md, hybrid-rig-patterns.md
 │   ├── obs-studio-agent/
 │   │   └── SKILL.md                  # OBS Studio vertical 9:16 & WebSocket v5 contract
 │   ├── reels-video-agent/
@@ -71,7 +74,7 @@ music-producer-agent/
 │   ├── midi.py                       # pure-stdlib SMF Type 1 encoder/decoder + pattern DSL
 │   ├── project.py                    # .logicx inspector, read-only ProjectData walker, cloner
 │   ├── plugins.py                    # AU resolver, VST->AU guidance, .aupreset/.patch staging
-│   ├── organization.py               # naming, categories, Logic 96-color map, icons, stacks
+│   ├── organization.py               # naming, CATEGORY_ORDER, 96-color map, icons, stacks, warnings
 │   ├── obs.py                        # RFC 6455 obs-websocket v5, CoreAudio mapper, 9:16 profiles, scrcpy
 │   ├── reels.py                      # ffprobe/ffmpeg take analyzer, optional numpy FFT sync, loudnorm, collages
 │   ├── tankb.py                      # M-VAVE TANK-B probe, IR PCM24 validate/convert, bank-map, MIDI PC wrapper

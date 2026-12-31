@@ -151,11 +151,11 @@ To attach an existing `.aupreset` to a track, set `track.plugin.aupreset_path` i
 
 ## Task 4: Naming, Coloring, Categorizing & Track Stacks
 
-`organization.py` maps each track to a canonical entry in `staged/organization.json`:
-- **Category prefixes** (`[XX] <name>`, max 48 chars): `DRUMS` (`DR`, orange), `PERC` (`PC`, amber), `BASS` (`BS`, blue), `KEYS` (`KY`, teal), `PIANO` (`PN`, cyan), `SYNTH` (`SY`, purple), `PAD` (`PD`, violet), `LEAD` (`LD`, magenta), `ARP` (`AR`, pink), `GUITAR` (`GT`, green), `STRINGS` (`ST`, yellow), `BRASS` (`BR`, gold), `WOODWIND` (`WW`, lime), `VOCAL` (`VX`, red), `FX` (`FX`, rose), `AUDIO` (`AU`, sky), `MIDI` (`MD`, indigo), `BUS` (`BU`, gray), `AUX` (`AX`, slate), `MIX` (`MX`, charcoal), `MASTER` (`MS`, white).
-- **Color resolution** (96-color palette, indices `0..95`, 4 rows x 24 hues): accepts integer `0..95`, alias (`orange`, `dark_blue`, `light_teal`, `muted_red`, `gray`, `white`, etc.), or `#RRGGBB` hex (nearest swatch).
-- **Icons**: logical keys (`drums`, `kick`, `snare`, `percussion`, `bass`, `synth_bass`, `keys`, `piano`, `organ`, `synth`, `pad`, `lead`, `guitar`, `acoustic_guitar`, `strings`, `brass`, `woodwind`, `vocal`, `fx`, `audio`, `midi`, `bus`, `aux`, `mix`, `master`, `folder`, `summing`) or integer ID.
-- **Track Stacks**: `kind: "summing"` (`KCE_382_CreateSumStack`) or `"folder"` (`KCE_381_CreateFoldStack`). Member `track_ids` `MUST` be unique across stacks and contiguous in `tracks` order for AX stacking; `organization.py` emits duplicate/non-contiguous stack membership as soft diagnostics in `organization_errors` / `validation_errors` (does not fail `scaffold --json` with exit `1`).
+`organization.py` maps each track to a canonical entry in `staged/organization.json` (see skill `daw-project-organization` for DAW-portable ordering, hybrid-rig Track Stack policy, and tracking-vs-mixing rules):
+- **Category prefixes** (`[XX] <name>`, max 48 chars; Rhythm-First `CATEGORY_ORDER` rank `0..21` via `category_rank()`): `DRUMS` (`DR`, orange), `PERC` (`PC`, amber), `BASS` (`BS`, blue), `KEYS` (`KY`, teal), `PIANO` (`PN`, cyan), `SYNTH` (`SY`, purple), `PAD` (`PD`, violet), `LEAD` (`LD`, magenta), `ARP` (`AR`, pink), `GUITAR` (`GT`, green), `STRINGS` (`ST`, yellow), `BRASS` (`BR`, gold), `WOODWIND` (`WW`, lime), `VOCAL` (`VX`, red), `AUDIO` (`AU`, sky), `MIDI` (`MD`, indigo), `FX` (`FX`, rose), `BUS` (`BU`, gray), `AUX` (`AX`, slate), `MIX` (`MX`, charcoal), `REFERENCE` (`REF`, silver), `MASTER` (`MS`, white).
+- **Color resolution** (96-color palette, indices `0..95`, 4 rows x 24 hues): accepts integer `0..95`, alias (`orange`, `dark_blue`, `light_teal`, `muted_red`, `gray`, `silver`, `white`, etc.), or `#RRGGBB` hex (nearest swatch).
+- **Icons**: logical keys (`drums`, `kick`, `snare`, `percussion`, `bass`, `synth_bass`, `keys`, `piano`, `organ`, `synth`, `pad`, `lead`, `guitar`, `acoustic_guitar`, `strings`, `brass`, `woodwind`, `vocal`, `fx`, `audio`, `midi`, `bus`, `aux`, `mix`, `reference`, `master`, `folder`, `summing`) or integer ID.
+- **Track Stacks**: `kind: "summing"` (`KCE_382_CreateSumStack`) or `"folder"` (`KCE_381_CreateFoldStack`). Member `track_ids` `MUST` be unique across stacks and contiguous in `tracks` order for AX stacking; `organization.py` emits duplicate/non-contiguous stack membership as soft diagnostics in `organization_errors` / `validation_errors`, and `organization_warnings()` flags `summing` stacks mixing `audio` with `software_instrument`/`external_midi` tracks in `validation_warnings` (does not fail `scaffold --json` with exit `1`).
 
 ## Exit Codes
 
@@ -177,6 +177,7 @@ To attach an existing `.aupreset` to a track, set `track.plugin.aupreset_path` i
 
 - [docs/architecture.md](../../docs/architecture.md)
 - [docs/human-handoff.md](../../docs/human-handoff.md)
+- **Related skill:** `daw-project-organization` (DAW-portable track ordering, hybrid-rig Track Stacks, tracking vs mixing templates)
 - [skills/obs-studio-agent/SKILL.md](../obs-studio-agent/SKILL.md)
 - [skills/reels-video-agent/SKILL.md](../reels-video-agent/SKILL.md)
 - [tests/fixtures/sample_plan.json](../../tests/fixtures/sample_plan.json)

@@ -28,8 +28,38 @@ CATEGORY_DEFAULTS: dict[str, dict[str, str]] = {
     "BUS": {"prefix": "BU", "color": "gray", "icon": "bus"},
     "AUX": {"prefix": "AX", "color": "slate", "icon": "aux"},
     "MIX": {"prefix": "MX", "color": "charcoal", "icon": "mix"},
+    # Distinct neutral swatch from BUS(gray)/AUX(slate)/MIX(charcoal)/MASTER(white)
+    "REFERENCE": {"prefix": "REF", "color": "silver", "icon": "reference"},
     "MASTER": {"prefix": "MS", "color": "white", "icon": "master"},
 }
+
+# Canonical Rhythm-First console ordering covering every key in CATEGORY_DEFAULTS
+CATEGORY_ORDER: tuple[str, ...] = (
+    "DRUMS",
+    "PERC",
+    "BASS",
+    "KEYS",
+    "PIANO",
+    "SYNTH",
+    "PAD",
+    "LEAD",
+    "ARP",
+    "GUITAR",
+    "STRINGS",
+    "BRASS",
+    "WOODWIND",
+    "VOCAL",
+    "AUDIO",
+    "MIDI",
+    "FX",
+    "BUS",
+    "AUX",
+    "MIX",
+    "REFERENCE",
+    "MASTER",
+)
+
+_CATEGORY_RANK_MAP: dict[str, int] = {cat: idx for idx, cat in enumerate(CATEGORY_ORDER)}
 
 # Logic Pro 96-color palette (4 rows x 24 columns, indices 0..95)
 # Row 0 (0..23): dark/saturated hues
@@ -134,6 +164,7 @@ TRACK_ICON_MAP: dict[str, dict[str, Any]] = {
     "bus": {"group": "Mixing", "label": "Bus", "category": "BUS", "suggested_id": 350},
     "aux": {"group": "Mixing", "label": "Aux", "category": "AUX", "suggested_id": 351},
     "mix": {"group": "Mixing", "label": "Mix", "category": "MIX", "suggested_id": 352},
+    "reference": {"group": "Mixing", "label": "Reference", "category": "REFERENCE", "suggested_id": 356},
     "master": {"group": "Mixing", "label": "Output", "category": "MASTER", "suggested_id": 355},
     "folder": {"group": "Stacks", "label": "Folder Stack", "category": "BUS", "suggested_id": 360},
     "summing": {"group": "Stacks", "label": "Summing Stack", "category": "BUS", "suggested_id": 361},
@@ -201,6 +232,11 @@ def resolve_icon(icon: str | int | None, category: str = "SYNTH") -> dict[str, A
     return {"key": key, **TRACK_ICON_MAP[key]}
 
 
+def category_rank(category: str) -> int:
+    """Return canonical Rhythm-First sort rank for a category (case-insensitive)."""
+    return _CATEGORY_RANK_MAP.get(category.strip().upper(), len(CATEGORY_ORDER))
+
+
 def format_track_name(track: TrackSpec, *, include_prefix: bool = True, max_length: int = 48) -> str:
     """Format canonical track name with optional category prefix."""
     clean = " ".join(track.name.strip().split())
@@ -254,9 +290,29 @@ def validate_organization(plan: ProjectPlan) -> list[str]:
     return errors
 
 
+def organization_warnings(plan: ProjectPlan) -> list[str]:
+    """Return non-fatal organization diagnostics (e.g., hybrid summing Track Stacks)."""
+    warnings: list[str] = []
+    track_by_id = {t.id: t for t in plan.tracks}
+    for s in plan.stacks:
+        if s.kind != "summing":
+            continue
+        members = [track_by_id[tid] for tid in s.track_ids if tid in track_by_id]
+        audio_ids = [t.id for t in members if t.kind == "audio"]
+        midi_ids = [t.id for t in members if t.kind in ("software_instrument", "external_midi")]
+        if audio_ids and midi_ids:
+            warnings.append(
+                f"stack {s.name!r}: summing stack mixes audio tracks ({audio_ids}) with "
+                f"software_instrument/external_midi tracks ({midi_ids}); consider a folder stack "
+                f"or separate summing buses to avoid routing/monitoring conflicts"
+            )
+    return warnings
+
+
 def build_organization_manifest(plan: ProjectPlan, *, include_prefix: bool = True) -> dict[str, Any]:
     """Build deterministic organization.json payload for staging and AX automation."""
     errors = validate_organization(plan)
+    warnings = organization_warnings(plan)
     tracks_out: list[dict[str, Any]] = []
     for idx, t in enumerate(plan.tracks):
         color_info = resolve_color_index(t.color, t.category)
@@ -287,6 +343,7 @@ def build_organization_manifest(plan: ProjectPlan, *, include_prefix: bool = Tru
         "tracks": tracks_out,
         "stacks": stacks_out,
         "validation_errors": errors,
+        "validation_warnings": warnings,
     }
 
 

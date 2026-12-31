@@ -5,6 +5,7 @@ Follow [AGENTS.md](AGENTS.md) as the authoritative agent contract for `music-pro
 ## Quick Routing
 
 - **Execute Logic Pro tasks** (project creation, MIDI, AU/VST resolution & presets, track organization/stacks): read and follow [skills/logic-pro-agent/SKILL.md](skills/logic-pro-agent/SKILL.md).
+- **Organize or audit DAW project templates** (track order, `[XX]` prefixes, colors, Track Stacks/folders, hybrid hardware+plugin pairings, tracking vs mixing): read and follow [skills/daw-project-organization/SKILL.md](skills/daw-project-organization/SKILL.md).
 - **Execute OBS Studio tasks** (`obs-websocket` v5, CoreAudio channel keys, vertical `9:16` profile/scene JSON, `scrcpy`): read and follow [skills/obs-studio-agent/SKILL.md](skills/obs-studio-agent/SKILL.md).
 - **Execute Reels video tasks** (`ffprobe`/`ffmpeg` analysis, optional-`numpy` FFT sync, `-14 LUFS`/`-1.0 dBTP` normalize, `9:16` crop/collage): read and follow [skills/reels-video-agent/SKILL.md](skills/reels-video-agent/SKILL.md).
 - **Execute M-VAVE TANK-B (Bass) tasks** (serial-redacted USB/CoreAudio/CoreMIDI probe, PCM24 `44.1 kHz / 1024` IR validate/convert, backing-track QA, 36-slot bank map validate/render, gated 2-byte `PC 0..35`): read and follow [skills/mvave-tankb-agent/SKILL.md](skills/mvave-tankb-agent/SKILL.md).

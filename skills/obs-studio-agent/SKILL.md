@@ -25,8 +25,8 @@ MPA_CLI="${MPA_CLI:-$(command -v music-producer-agent || command -v logic-agent 
 OBS macOS sanitizes CoreAudio device names with this exact rule:
 1. Take the last 64 characters of the device name.
 2. Keep alphanumeric characters (`str.isalnum`).
-3. Replace `-`, `_`, and `:` with `_`.
-4. Drop all other characters (spaces, punctuation).
+3. Replace `-`, `_`, `:`, and ` ` (space) with `_`.
+4. Drop all other characters (punctuation such as commas/parens, etc.).
 5. Emit keys `output-<sanitized>-<1-based-ch>` with `enable_downmix: false`.
 
 ```bash

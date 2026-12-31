@@ -155,10 +155,11 @@ music-producer-agent/
 │   ├── run-tests.sh                # builds Swift bridges + runs unit/integration/swift suites
 │   └── run-e2e-gui-tests.sh        # TCC-gated live Logic Pro E2E test runner
 ├── skills/
-│   ├── logic-pro-agent/SKILL.md    # Logic Pro agent skill definition
-│   ├── obs-studio-agent/SKILL.md   # OBS Studio vertical 9:16 & WebSocket v5 skill
-│   ├── reels-video-agent/SKILL.md  # Reels ffmpeg analysis/sync/collage skill
-│   └── mvave-tankb-agent/SKILL.md  # M-VAVE TANK-B (Bass) IR/bank-map/MIDI skill
+│   ├── logic-pro-agent/SKILL.md           # Logic Pro agent skill definition
+│   ├── daw-project-organization/SKILL.md  # DAW-portable track order, stacks & template skill
+│   ├── obs-studio-agent/SKILL.md          # OBS Studio vertical 9:16 & WebSocket v5 skill
+│   ├── reels-video-agent/SKILL.md         # Reels ffmpeg analysis/sync/collage skill
+│   └── mvave-tankb-agent/SKILL.md         # M-VAVE TANK-B (Bass) IR/bank-map/MIDI skill
 ├── src/logic_pro_agent/            # pure-stdlib Python package
 ├── swift/                          # native AudioToolbox and AX/CGEvent helpers
 ├── templates/README.md             # template policy (no .logicx binaries redistributed)
@@ -186,6 +187,7 @@ music-producer-agent/
 
 - [QUICKSTART.md](QUICKSTART.md)
 - [skills/logic-pro-agent/SKILL.md](skills/logic-pro-agent/SKILL.md)
+- [skills/daw-project-organization/SKILL.md](skills/daw-project-organization/SKILL.md)
 - [skills/obs-studio-agent/SKILL.md](skills/obs-studio-agent/SKILL.md)
 - [skills/reels-video-agent/SKILL.md](skills/reels-video-agent/SKILL.md)
 - [skills/mvave-tankb-agent/SKILL.md](skills/mvave-tankb-agent/SKILL.md)

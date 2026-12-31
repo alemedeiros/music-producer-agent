@@ -54,15 +54,15 @@ def sanitize_device_name(name: str) -> str:
     Rule:
     - Take the last 64 characters of ``name``.
     - Keep alphanumeric characters (`str.isalnum`).
-    - Replace ``-``, ``_``, and ``:`` with ``_``.
-    - Drop all other characters (spaces, punctuation, etc.).
+    - Replace ``-``, ``_``, ``:``, and `` `` (space) with ``_``.
+    - Drop all other characters (punctuation such as commas/parens, etc.).
     """
     tail = name[-64:]
     out: list[str] = []
     for ch in tail:
         if ch.isalnum():
             out.append(ch)
-        elif ch in ("-", "_", ":"):
+        elif ch in ("-", "_", ":", " "):
             out.append("_")
     return "".join(out)
 
